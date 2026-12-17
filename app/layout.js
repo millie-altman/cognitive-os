@@ -1,0 +1,13 @@
+import Sidebar from "./sidebar";
+import { connection } from "next/server";
+import { reviewCount } from "../lib/dumps";
+import "./globals.css";
+
+export const metadata = { title: "Brain Dump · Cognitive OS" };
+
+export default async function Layout({ children }) {
+  await connection();
+  let count = 0;
+  try { count = reviewCount(); } catch { /* Keep capture available during storage failures. */ }
+  return <html lang="en"><body><Sidebar count={count} /><div className="content">{children}</div></body></html>;
+}

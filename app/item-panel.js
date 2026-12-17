@@ -1,0 +1,169 @@
+﻿"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { directory, typesFor, areaName, resourceTypes, hasInstructions, hasStatus, usageStatuses } from "../lib/labels";
+import { addedDate } from "../lib/overview";
+import { submitItem, removeItem } from "./item-actions";
+import Steps, { DeleteChoice } from "./steps";
+
+export function CopyButton({ text }) {
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 2400);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  async function copy(event) {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage("Copied");
+    } catch {
+      setMessage("Copy blocked. Select the text and copy manually.");
+    }
+  }
+  return <button type="button" className="copy-text" onClick={copy} disabled={!text} aria-live="polite">
+    {message || "Copy"}
+  </button>;
+}
+
+export function OverviewAdd() {
+  const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  return <>
+    <div className="page-title">
+      <h1>Overview</h1>
+      <button onClick={() => setOpen(true)}>+ Add</button>
+    </div>
+    {notice && <div role="status">{notice}</div>}
+    {open && <ItemPanel area="Adulting" onClose={message => {
+      setOpen(false);
+      setNotice(message);
+    }} />}
+  </>;
+}
+
+export default function ItemPanel({ item, area, filter, onClose, rows = [], expand, offerFinish }) {
+  const [choosing, setChoosing] = useState(false);
+  const hasChildren = item && rows.some(row => row.parent_id === item.id);
+  const dialog = useRef(null);
+  const title = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [type, setType] = useState(item?.type || filter || "task");
+  const [selectedArea, setSelectedArea] = useState(area);
+  const [instructions, setInstructions] = useState(item?.resource_text ?? "");
+  const [deadline, setDeadline] = useState(item?.deadline || "");
+  const phrase = deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline);
+
+  useEffect(() => {
+    const panel = dialog.current;
+    panel.showModal();
+    title.current.focus();
+    return () => panel.close();
+  }, []);
+
+  async function save(event) {
+    event.preventDefault();
+    if (busy) return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    if (!fields.text.trim()) {
+      setError("Give this item a title.");
+      title.current.focus();
+      return;
+    }
+    setBusy(true);
+    const result = await submitItem(item?.id ?? null, fields)
+      .catch(() => ({error: "Couldn’t confirm the save. Your changes are still here."}));
+    setBusy(false);
+    if (result.error) return setError(result.error);
+    onClose(item ? "Saved in " + areaName(fields.area) + "." : "Added to " + areaName(fields.area) + ".", fields);
+  }
+
+  async function remove(choice) {
+    if (busy) return;
+    if (choice === null) return setChoosing(false);
+    if (hasChildren && !choice) return setChoosing(true);
+    if (!choice && !window.confirm("Delete this item? Any original brain dump will stay saved.")) return;
+    setBusy(true);
+    const result = await removeItem(item.id, choice).catch(() => ({error: "Couldn’t confirm deletion. Refresh to check."}));
+    setBusy(false);
+    if (result.error) return setError(result.error);
+    onClose("Item deleted.");
+  }
+
+  return <dialog ref={dialog} className="item-panel" aria-labelledby="item-heading"
+    onCancel={event => { event.preventDefault(); if (!busy) onClose(""); }}>
+    <div className="page-title">
+      <h2 id="item-heading">{item ? "Item details" : "Add an item"}</h2>
+      <button className="quiet" aria-label="Close panel" disabled={busy} onClick={() => onClose("")}>×</button>
+    </div>
+    {item && <small>Added {addedDate(item.added)}</small>}
+    {["goal","task"].includes(item?.type) && <Steps item={item} rows={rows} busy={busy}
+      setBusy={setBusy} expand={expand} offerFinish={offerFinish} />}
+    <form onSubmit={save}>
+      <fieldset disabled={busy}>
+        <label>Title<textarea ref={title} required name="text" rows={2} defaultValue={item?.text}
+          placeholder="What’s on your mind?" onKeyDown={event => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              if (!event.repeat) event.currentTarget.form.requestSubmit();
+            }
+          }} /></label>
+        <label>Area<select name="area" value={selectedArea} onChange={event => setSelectedArea(event.target.value)}>
+          {directory.map(entry => <option key={entry.key} value={entry.key}>{entry.label}</option>)}
+        </select></label>
+        <label>Type<select name="type" value={type} onChange={event => setType(event.target.value)}>
+          {typesFor(selectedArea).map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
+        </select></label>
+        {(selectedArea === "AI" || resourceTypes.includes(type)) &&
+          <small className="privacy-note">Don't save API keys or passwords here.</small>}
+        <div hidden={!hasInstructions(type)}>
+          <label>{type === "prompt" ? "Prompt text" : "AI skill instructions"} <small>Optional</small>
+            <textarea name="resource_text" spellCheck={false} value={instructions}
+              placeholder="Paste or write the full text here…" onChange={event => setInstructions(event.target.value)} />
+          </label>
+          <CopyButton text={instructions} />
+        </div>
+        <div hidden={!hasInstructions(type) && type !== "agent"}>
+          <label>Tool or model <small>Optional</small>
+            <input name="target_model" defaultValue={item?.target_model} placeholder="Which tool or model is this for?" />
+          </label>
+        </div>
+        <div hidden={!hasStatus(type)}>
+          <label>Status <small>Optional</small>
+            <select name="usage_status" defaultValue={item?.usage_status ?? ""}>
+              <option value="">No status</option>
+              {usageStatuses.map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
+            </select>
+          </label>
+        </div>
+        <label>Deadline <small>Optional</small>
+          <input name="deadline" type={phrase ? "text" : "date"} value={deadline}
+            onChange={event => setDeadline(event.target.value)} />
+        </label>
+        {phrase && <button type="button" className="quiet" onClick={() => setDeadline("")}>Choose a calendar date</button>}
+        <label>Notes <small>Optional</small>
+          <textarea name="notes" defaultValue={item?.notes} placeholder="Add a little context…" />
+        </label>
+        <label>Link <small>Optional</small>
+          <input name="link" inputMode="url" defaultValue={item?.link} placeholder="https://" />
+        </label>
+        {item?.link && /^https?:\/\//i.test(item.link) &&
+          <a href={item.link} target="_blank" rel="noopener noreferrer">Open saved link ↗</a>}
+        {type === "task" && item && <div className="task-info">
+          {item.minutes && <p>{item.minutes} min</p>}
+          {item.first_step && <p>Start with {item.first_step}</p>}
+          {item.smaller && <p>Smaller version — {item.smaller}</p>}
+        </div>}
+        <div role="status">{error}</div>
+        <footer>
+          <button type="submit">{busy ? "Working…" : item ? "Save changes" : "Add item"}</button>
+          {item && !choosing && <button type="button" className="quiet" onClick={() => remove()}>Delete</button>}
+        </footer>
+        {choosing && <DeleteChoice disabled={busy} onChoose={remove} />}
+      </fieldset>
+    </form>
+  </dialog>;
+}

@@ -1,0 +1,13 @@
+# Secrets
+.env*
+!.env.example
+
+# Your saved thoughts
+data/
+*.db
+
+# Dependencies and builds
+node_modules/
+.next/
+next-env.d.ts
+npm-debug.log*
