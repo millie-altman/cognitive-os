@@ -2,10 +2,10 @@
 
 import { saveDump } from "../lib/dumps";
 
-export async function save(text) {
-  if (typeof text !== "string" || !text.trim()) return null;
+export async function save(text, choices = []) {
+  if (typeof text !== "string") return null;
   try {
-    return saveDump(text);
+    return saveDump(text, choices);
   } catch {
     return null;
   }

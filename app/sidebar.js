@@ -21,8 +21,11 @@ function Navigation({ close, count }) {
     <div className="brand"><Icon name="compass" /><span>Cognitive OS</span></div>
     {link({href:"/overview", icon:"overview", label:"Overview"})}
     {link({href:"/", icon:"dump", label:"Brain Dump"})}
+    {link({href:"/mood", icon:"mood", label:"Mood"})}
     <div className="kicker"><span>Areas</span></div>
     {directory.map(link)}
+    <div className="kicker"><span>System</span></div>
+    {link({href:"/settings", icon:"settings", label:"Settings"})}
   </nav>;
 }
 

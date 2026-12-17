@@ -10,6 +10,7 @@ process.chdir(mkdtempSync(join(tmpdir(), "cognitive-test-")));
 registerHooks({ resolve(name, context, next) {
   return name === "server-only" ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context);
 }});
+delete process.env.COGNITIVE_DEMO;
 const db = await import("./lib/dumps.js");
 const { sortBrain, sortsLeft } = await import("./lib/ai.js");
 const env = process.env;
@@ -476,4 +477,86 @@ test("relabeling in review needs explicit permission to detach linked steps", ()
   assert.equal(db.areaRows().find(item=>item.id===task.id).parent_id,null);
   assert.ok(db.acceptDump(source.id));
   assert.ok(db.areaRows("Research").some(item=>item.id===goal.id));
+});
+
+test("optional local moods survive sorting, undo and acceptance", async () => {
+  const { chicagoTime, ranked } = await import("./lib/moods.js");
+  assert.equal(chicagoTime(new Date("2026-07-01T04:30:00Z")), "2026-06-30T23:30:00");
+  assert.equal(chicagoTime(new Date("2026-01-01T05:30:00Z")), "2025-12-31T23:30:00");
+  const before = db.exportData();
+  for (const invalid of [["happy","meh","sad"], ["calm","calm"], ["happy","unknown"]])
+    assert.throws(() => db.saveDump("Rollback",invalid));
+  assert.deepEqual(db.exportData(),before);
+  db.saveDump("",["tired"]);
+  assert.equal(db.exportData().dumps.length,before.dumps.length);
+  const solo = db.moodHistory()[0];
+  assert.equal(solo.dump_id,null);
+  db.writeMood("happy","2020-02-29T08:00",solo.id);
+  db.writeMood("sad","2020-02-29T09:00");
+  const past = () => db.moodHistory().filter(row => row.logged_at.startsWith("2020-02-29"));
+  assert.equal(ranked(past())[0][0],"sad");
+  db.writeMood("happy","2020-02-29T07:00");
+  assert.equal(ranked(past())[0][0],"happy");
+  db.deleteMood(solo.id);
+  assert.equal(past().length,2);
+  assert.throws(() => db.writeMood("meh","2020-02-30T02:00"));
+  const {id} = db.saveDump("Make paper boats",["calm","proud"]);
+  const history = db.moodHistory();
+  assert.equal(history.filter(row => row.dump_id===id && row.text==="Make paper boats").length,2);
+  for (const row of [...db.pending(),db.oldestPending()]) assert.deepEqual(Object.keys(row),["id","text"]);
+  const group = [{id,items:[{text:"Make paper boats",area:"Adulting",type:"task"}]}];
+  db.storeBatch(group);
+  db.revise("undo",id);
+  assert.deepEqual(db.moodHistory(),history);
+  db.storeBatch(group);
+  db.acceptDump(id);
+  assert.deepEqual(db.moodHistory(),history);
+  db.deleteMood(history[0].id);
+  assert.ok(db.exportData().dumps.some(row => row.id===id));
+});
+
+test("verified backups, full restore and local JSON export", async () => {
+  const { copyFileSync, readdirSync, writeFileSync, mkdirSync } = await import("node:fs");
+  const { DatabaseSync } = await import("node:sqlite");
+  delete env.BACKUP_DIR;
+  assert.equal(db.lastBackup(), null);
+  db.saveDump("  Preserve this\nexactly  ");
+  db.saveItem(null, { text: "Standalone", type: "task", area: "Business" });
+  const original = new DatabaseSync("data/cognitive-os.db");
+  original.exec("INSERT INTO dumps(user_id,text,status,created_at) VALUES ('other','private','unsorted','now')");
+  const data = db.exportData();
+  assert.equal(data.dumps.at(-1).text, "  Preserve this\nexactly  ");
+  assert.equal(data.items.at(-1).text, "Standalone");
+  const first = await db.backupData();
+  assert.equal(first.dumps, data.dumps.length + 1);
+  assert.equal(first.items, data.items.length);
+  assert.equal(first.moods, data.moods.length);
+  for (const table of ["dumps", "items", "moods"]) {
+    const rows = original.prepare("SELECT * FROM " + table + " WHERE user_id='local-user' ORDER BY id").all();
+    assert.deepEqual(data[table], rows);
+  }
+  assert.equal(db.lastBackup(), first.date);
+  const file = join("backups", readdirSync("backups")[0]);
+  mkdirSync("restore/data", {recursive:true});
+  copyFileSync(file, "restore/data/cognitive-os.db");
+  const restored = new DatabaseSync("restore/data/cognitive-os.db");
+  for (const table of ["dumps", "items", "moods", "sort_usage"]) {
+    const sql = "SELECT * FROM " + table + " ORDER BY rowid";
+    assert.deepEqual(restored.prepare(sql).all(), original.prepare(sql).all());
+  }
+  restored.close();
+  original.close();
+  db.saveDump("Later");
+  const second = await db.backupData();
+  assert.equal(second.dumps, first.dumps + 1);
+  assert.equal(readdirSync("backups").length, 2);
+  assert.equal(db.lastBackup(), second.date);
+  env.BACKUP_DIR = "custom";
+  assert.equal(db.lastBackup(), null);
+  assert.equal((await db.backupData()).date, db.lastBackup());
+  writeFileSync("custom/incomplete.db.partial", "");
+  env.BACKUP_DIR = "custom/incomplete.db.partial";
+  await assert.rejects(db.backupData());
+  delete env.BACKUP_DIR;
+  assert.equal(db.lastBackup(), second.date);
 });

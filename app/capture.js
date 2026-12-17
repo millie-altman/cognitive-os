@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { areaName, areas, types } from "../lib/labels";
 import { DeleteChoice } from "./steps";
+import MoodPicker from "./mood-picker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -120,14 +121,22 @@ export default function Capture({ initial, save, sort, edit, review, quick = fal
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function submit(event) {
+  const [choices, setChoices] = useState([]);
+  const [saved, setSaved] = useState(0);
+  async function submit(event, moodOnly = false) {
     event.preventDefault();
-    if (busy || editing || sorting || !text.trim()) return;
+    if (busy || editing || sorting || (moodOnly ? !choices.length : !text.trim())) return;
     setBusy(true);
     setMessage("Saving…");
-    const dump = await save(text).catch(() => null);
+    const dump = await save(moodOnly ? "" : text, choices).catch(() => null);
     setBusy(false);
     if (dump) {
+      setChoices([]);
+      setSaved(n => n + 1);
+    }
+    if (dump?.moodOnly) {
+      setMessage("Mood saved.");
+    } else if (dump) {
       if (local) setRemaining(count => count + 1);
       setDumps(previous => [dump, ...previous]);
       setText("");
@@ -170,8 +179,11 @@ export default function Capture({ initial, save, sort, edit, review, quick = fal
           }}
         />
         <footer>
+          {!quick && <MoodPicker key={saved} choices={choices} change={setChoices} locked={locked} />}
           <small>Ctrl + Enter &nbsp; / &nbsp; ⌘ + Enter</small>
           <button disabled={busy || editing || sorting || !text.trim()}>Save dump</button>
+          {!!choices.length && <button type="button" className="mood-only" disabled={locked}
+            onClick={event => submit(event,true)}>Just log my mood</button>}
         </footer>
       </form>
       <div role="status">{message}</div>

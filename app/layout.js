@@ -9,5 +9,5 @@ export default async function Layout({ children }) {
   await connection();
   let count = 0;
   try { count = reviewCount(); } catch { /* Keep capture available during storage failures. */ }
-  return <html lang="en"><body><Sidebar count={count} /><div className="content">{children}</div></body></html>;
+  return <html lang="en"><body><Sidebar count={count} /><div className="content">{process.env.COGNITIVE_DEMO === "1" && <p role="status">Demo database · Sorting off</p>}{children}</div></body></html>;
 }

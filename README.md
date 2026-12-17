@@ -46,3 +46,66 @@ The tests use made-up data and never call a real AI service.
 
 - [Product notes and roadmap](docs/product-notes.md)
 - [Instructions for coding agents](AGENTS.md)
+
+## Backups and JSON export
+
+Open **Settings → Back up my data** while the app is running. SQLite saves a
+complete database snapshot, including review states, links and sort usage.
+The app reopens the copy, runs SQLite quick_check and compares dump, item and mood
+counts with the source snapshot. Only verified copies get a final dated
+.db filename (UTC). Settings shows the latest verified date in Central time
+for the selected folder. Older backups stay until you remove them yourself.
+
+The default folder is backups/ in the project. To change it, set
+`BACKUP_DIR=D:/Private/CognitiveOS` in .env.local and restart the app.
+Relative paths start at the project root. Keep the folder private and outside
+public/. A separate drive protects against loss of the original drive.
+
+**Export as JSON** downloads your dumps, moods and items, including all statuses,
+standalone items and steps. Use the SQLite backup for full restoration.
+Both formats contain private data in plain text. Neither action calls AI.
+
+### Restore a SQLite backup
+
+1. Stop the app with Ctrl+C and close any other SQLite clients. For a trial,
+   use a separate project copy without the original data folder or .env.local.
+2. If the target has a data folder, rename the entire folder to a unique name
+   such as data-before-restore-2026-12-17. Keep it intact, including any SQLite
+   sidecar files. Create a fresh data folder.
+3. Copy the chosen verified .db file into that folder and name the copy
+   `data/cognitive-os.db`. Leave the backup itself untouched.
+4. Start the target with `npm run dev` and check familiar dumps, items and
+   steps. To roll back, stop the app, move the restored folder aside and
+   rename the saved original folder back to data.
+
+Run `npm test` to exercise backup and restore with temporary test data.
+
+## Optional moods
+
+In Brain Dump, open **How are you feeling?** to choose up to two moods.
+Save dump links them to the original. **Just log my mood** saves only the
+selection and leaves any draft in place. Skip the picker to save as usual.
+Each selection has its own row in moods. Sorting providers receive only
+dump IDs and text. Anything typed into the dump itself is still part of
+that text. Sorting, undo and acceptance leave mood records alone.
+
+Open **Mood** for Sunday through Saturday weeks, monthly calendars and
+yearly grids. Times are Chicago local time. The day color represents the
+most frequent mood, with the latest entry breaking ties. The period summary
+shows all moods tied for first. Select a day for times, labels, linked
+originals and edit or delete controls. Use the date and time field to add
+an entry for a past day. Edit lib/moods.js to customize the choices, emoji
+and colors. Keep existing keys stable for saved history.
+
+### Try moods with made-up data (PowerShell)
+
+1. Stop the normal server. From the project folder run
+   `cmd.exe /c "set COGNITIVE_DEMO=1&& npm run dev -- --port 3100"`.
+   Open http://127.0.0.1:3100 and check for the Demo database banner.
+   This uses data/mood-demo/cognitive-os.db and data/mood-demo/backups/.
+   Sorting is disabled. The demo flag ends when you stop this command.
+2. Save "Fold a paper boat" with calm and proud. Check the picker clears.
+   Log happy with Just log my mood. Check only one dump was added.
+3. In Mood, open the linked original, add a mood for yesterday, edit and
+   delete that entry, then check Month and Year. In Settings, back up and
+   export JSON. Check the moods array and dump_id links. Stop with Ctrl+C.

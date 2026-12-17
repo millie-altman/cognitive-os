@@ -217,3 +217,31 @@ nav a { position: relative; }
 .archive a:hover { text-decoration: underline; }
 .archive li a { color: var(--gold); }
 .archive button { font-size: 14px; }
+.export-link { display: inline-block; margin-top: 16px; color: var(--gold); text-decoration: underline; }
+
+.mood-picker summary, .journal summary { cursor: pointer; color: var(--gold); }
+.mood-picker[open] { width: 100%; }
+.mood-picker > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 8px; margin-top: 12px; }
+.mood-label, article .mood-label { display: inline-block; font-size: 15px; margin: 2px; border-left: 4px solid; padding-left: 6px; color: #f6f2e9; }
+.mood-only { background: transparent; color: var(--gold); padding: 6px; }
+.mood-only:enabled:hover { color: #211d17; }
+.journal button { margin: 0; padding: 8px 14px; }
+.journal button[aria-pressed=true] { outline: 2px solid var(--gold); outline-offset: 1px; }
+.period, .common, .mood-editor, .mood-week button { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.period { justify-content: space-between; margin: 24px 0; flex-wrap: nowrap; }
+.period h2 { margin: 0; font-size: clamp(18px,4vw,27px); text-align: center; }
+.common { margin: 18px 0; color: var(--muted); font-size: 14px; }
+.mood-week, .mood-grid, .mood-year { display: grid; gap: 6px; }
+.mood-week button, .mood-grid button { background: #292c2e; color: inherit; font-weight: normal; }
+.mood-week button { border-left: 5px solid var(--tone,transparent); min-height: 48px; }
+.mood-week strong { min-width: 68px; text-align: left; }
+.mood-grid { grid-template-columns: repeat(7,minmax(0,1fr)); text-align: center; }
+.mood-grid button { padding: 3px; min-height: 53px; border-bottom: 5px solid var(--tone,transparent); }
+.mood-grid button span { display: block; }
+.mood-year { grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 14px; }
+.mood-year h3 { margin: 4px 0; }
+.mood-year .mood-grid { gap: 4px; }
+.mood-year button { aspect-ratio: 1; min-height: 0; border: none; border-radius: 3px; background: var(--tone,#292c2e); }
+.journal .mood-grid button:enabled:hover, .journal .mood-week button:enabled:hover { background: #434549; }
+.mood-editor { padding: 12px; margin: 12px 0; }
+.mood-editor input { max-width: 100%; font: inherit; padding: 6px; }
