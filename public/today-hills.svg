@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs><radialGradient id="glow"><stop stop-color="#fac689" stop-opacity=".45"/><stop offset="1" stop-color="#fac689" stop-opacity="0"/></radialGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe8aa"/><stop offset="1" stop-color="#de9067"/></linearGradient></defs>
+<circle cx="292" cy="151" r="151" fill="url(#glow)"/>
+<g fill="none" stroke="#efcea1" opacity=".3"><circle cx="292" cy="151" r="84"/><circle cx="292" cy="151" r="103"/></g>
+<circle cx="292" cy="151" r="63" fill="url(#sun)"/>
+<path fill="#708580" d="M0 200Q116 104 204 163T420 115V300H0"/>
+<path fill="#486766" d="M0 213Q136 161 213 188T420 137V300H0"/>
+<path fill="#34504f" d="M0 211Q127 157 257 215T420 194V300H0"/>
+<path fill="#203b39" d="M0 255Q126 282 235 232T420 206V300H0"/>
+<path fill="#192e2c" d="M0 286Q134 251 236 268T420 224V300H0"/>
+<g fill="#ffdf9f"><path d="M170 58l2 9 8 2-8 2-2 9-2-9-8-2 8-2zM379 80l2 6 5 2-5 1-2 7-1-7-6-1 6-2z"/><circle cx="214" cy="39" r="1.8"/><circle cx="330" cy="47" r="2"/><circle cx="133" cy="108" r="2"/></g>
+</svg>

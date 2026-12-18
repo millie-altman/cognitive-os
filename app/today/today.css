@@ -1,0 +1,94 @@
+body:has(.today) { background: #151b1b; }
+.today {
+  --gold: #f2cc8a;
+  --line: #3b4846;
+  --soft: #b5c4bd;
+  color: #f8f1df;
+  width: min(780px,92%);
+  margin: 4vh auto 70px;
+  padding: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.today .row, .today .actions, .today .line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.today .row, .today .line { justify-content: space-between; }
+.today button, .today .mood-picker summary {
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  border: 1px solid var(--line);
+  background: #212b2a;
+  padding: 10px 17px;
+  border-radius: 13px;
+  cursor: pointer;
+  margin: 0;
+}
+.today button:enabled:hover, .today button:focus-visible { border-color: var(--gold); background: #26332f; }
+.today button:focus-visible { outline: 2px solid var(--gold); }
+.today button:disabled { cursor: default; }
+.today .quiet { background: transparent; color: var(--soft); border-color: transparent; padding: 8px 12px; }
+.today h1, .today h2, .today h3 { font: normal clamp(40px,6vw,58px)/1.1 Georgia,serif; margin: 8px 0 12px; }
+.today h2 { font-size: clamp(29px,4vw,40px); max-width: 540px; }
+.today h3 { font-size: 25px; margin: 0; }
+.today p { margin: 8px 0 20px; color: var(--soft); }
+.today small { color: var(--soft); font-size: 14px; }
+.today .k { font-size: 11px; letter-spacing: .18em; color: var(--gold); text-transform: uppercase; font-weight: 600; }
+.today .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(110deg,#253231,#273b3c);
+  border: 1px solid #445652;
+  border-radius: 25px;
+  margin: 18px 0 24px;
+  padding: clamp(20px,4vw,38px);
+}
+.today .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 55%;
+  background: url("/today-hills.svg") right bottom / 100% 100% no-repeat;
+  z-index: -1;
+  mask-image: linear-gradient(90deg,transparent,#000 46%);
+}
+.today .hero h2, .today .hero p { max-width: 65%; }
+.today .energy { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 18px 0; }
+.today .energy button { padding: 16px 6px; font-size: 17px; }
+.today .energy span { display: block; margin: 0 auto 8px; width: 32px; height: 13px; border-radius: 5px; border: 1px solid currentColor; padding: 2px; }
+.today .energy span::before { content: ""; display: block; background: currentColor; width: var(--fill); height: 100%; border-radius: 2px; }
+.today .energy [aria-pressed=true] { color: var(--gold); background: #36372d; border-color: #d4ae70; }
+.today .primary { background: var(--gold); color: #28251d; font-weight: 650; padding: 13px 22px; border: 0; }
+.today .primary:enabled:hover { background: #ffdea4; }
+.today .line { padding: 17px 2px; border-bottom: 1px solid var(--line); gap: 16px; flex-wrap: nowrap; }
+.today .line b, .today .task-title { font-weight: 500; flex: 1; min-width: 0; }
+.today .task-title { background: transparent; border-color: transparent; padding: 0; text-align: left; font-size: 16px; }
+.today .line small { display: block; }
+.today .num { color: var(--gold); font: italic 30px Georgia,serif; width: 30px; text-align: center; }
+.today .group { margin: 30px 0 10px; }
+.today .check { border-radius: 50%; padding: 0; width: 33px; height: 33px; font-size: 18px; color: #c2dfcb; }
+.today summary { cursor: pointer; padding: 16px 0; color: #d7e2da; }
+.today details:not(.mood-picker) { margin-top: 14px; }
+.today .step { border-left: 2px solid #d7b47e; padding-left: 14px; margin: 24px 0; max-width: 65%; }
+.today .step small { display: block; color: var(--gold); margin-bottom: 4px; }
+.today #day-timer { border-radius: 30px; font-variant-numeric: tabular-nums; color: var(--gold); }
+.today .put-away:empty { display: none; }
+.today input:not([type=checkbox]) { display: block; padding: 10px; margin: 12px 0; max-width: 100%; font: inherit; }
+.today .focus { inset: 0; width: 100%; max-width: none; padding: 10vh max(6vw, (100vw - 650px)/2); overflow-wrap: anywhere; }
+.today .timer strong { display: block; font: 48px Georgia,serif; margin-top: 24px; color: var(--gold); }
+.today .timer { margin-bottom: 16px; }
+@media (max-width: 620px) {
+  .today { margin-top: 20px; }
+  .today .hero h2, .today .hero p, .today .step { max-width: 100%; }
+  .today .hero { padding-bottom: 95px; }
+  .today .hero::before { inset: auto 0 0; width: 100%; height: 115px; mask-image: linear-gradient(transparent,#000 45%); }
+  .today .actions { gap: 6px; }
+  .today .actions button { padding: 11px; }
+  .today .energy button { font-size: 15px; }
+  .today .line, .today .row { gap: 8px; }
+}

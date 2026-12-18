@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { areaName, directory, hasInstructions, hasStatus } from "../lib/labels";
-import { actionable, addedDate, dueLabel } from "../lib/overview";
+import { actionable, addedDate, dueLabel, resumeBullet } from "../lib/overview";
 import { TypeIcon } from "./icon-set";
 import { CopyButton } from "./item-panel";
 
@@ -27,6 +27,7 @@ export default function ItemTable({label, visible, busy, toggle, collapsed, onOp
                 }}>{collapsed.includes(row.id) ? "▸" : "▾"}</button>}
               <button className="row-title" disabled={busy}>{row.text}</button>
             </div>
+            {row.type === "win" && <CopyButton label="Copy as resume bullet" text={resumeBullet(row)} />}
             {restore && row.reflection && <p>{row.reflection}</p>}
             {showArea && <small className="model-name">{areaName(row.area)}</small>}
             {row.status !== "active" && <small className="model-name">{row.status}</small>}

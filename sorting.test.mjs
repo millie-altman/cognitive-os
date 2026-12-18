@@ -734,6 +734,12 @@ test("SQLite keeps daily picks, one reroll, swaps, skip choice and daily credit"
   const first = view();
   assert.deepEqual(view(),first);
   assert.equal(first.picks.length,6);
+  assert.equal(act("energy",null,"low"),null);
+  assert.deepEqual(view().picks,[first.picks[0]]);
+  assert.equal(act("energy",null,"high"),null);
+  assert.equal(view().picks.length,6);
+  assert.equal(view().picks[0].id,first.picks[0].id);
+  assert.equal(view().rerolled,false);
   assert.equal(act("reroll"),null);
   assert.notEqual(first.picks[0].id,view().picks[0].id);
   assert.ok(act("reroll"));
@@ -775,4 +781,43 @@ test("Make it smaller contacts only Ollama once, including on failure", async ()
     assert.ok((await tinyStep("Fold a boat")).error);
     assert.equal(calls.length,2);
   } finally { global.fetch = original; }
+});
+
+test("Wins use Chicago weeks, plain text, goal progress and optional rewards", async () => {
+  const {weeklyWins,goalProgress,resumeBullet,offerReward} = await import("./lib/overview.js");
+  const win = {type:"win",text:"Folded\na boat",added:"2026-12-13T06:00:00Z",status:"done"};
+  assert.deepEqual(weeklyWins([win,{...win,added:"2026-12-13T05:59:59Z"}],new Date("2026-12-17T12:00Z")),[win]);
+  assert.equal(resumeBullet(win),"• Folded a boat — Dec 13, 2026");
+  const goal = {id:1,type:"goal",status:"active"};
+  assert.deepEqual(goalProgress([goal]),[]);
+  assert.equal(goalProgress([goal,{id:2,parent_id:1,status:"done"}])[0].finished,1);
+  assert.equal(offerReward([],()=>0),null);
+  assert.equal(offerReward(["Tea"],()=>0.9),null);
+  assert.equal(offerReward(["Tea"],()=>0.1),"Tea");
+});
+
+test("A finish can become a win once and fresh start preserves data and reroll usage", async () => {
+  const {localDay} = await import("./lib/planner.js");
+  const day = localDay();
+  const view = db.todayView();
+  const pick = view.picks.find(p => p.counted);
+  assert.ok(pick);
+  const count = () => db.areaRows().filter(row => row.type === "win").length;
+  const before = count();
+  assert.equal(db.changeDay(day,view.version,"win",pick.id),null);
+  assert.ok(db.changeDay(day,db.todayView().version,"win",pick.id));
+  assert.equal(count(),before+1);
+  const data = db.exportData();
+  assert.deepEqual(db.saveRewards("Tea\n\n Walk \nTea"),["Tea","Walk"]);
+  const ago = n => new Date(Date.parse(day)-86400000*n).toISOString().slice(0,10);
+  assert.equal(db.recordVisit(ago(5)),false);
+  assert.equal(db.recordVisit(ago(3)),false);
+  assert.equal(db.recordVisit(day),true);
+  assert.equal(db.recordVisit(day),true);
+  db.answerWelcome(true);
+  assert.equal(db.recordVisit(day),false);
+  assert.deepEqual(db.todayView().picks,[]);
+  assert.equal(db.todayView().rerolled,view.rerolled);
+  assert.deepEqual(db.exportData(),data);
+  assert.deepEqual(db.rewards(),["Tea","Walk"]);
 });

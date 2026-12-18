@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Today · Cognitive OS preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#151b1b;color:#f8f1df;font:16px/1.55 "Segoe UI",sans-serif;--gold:#f2cc8a;--line:#3b4846;--soft:#b5c4bd}
+header,nav,.row,.actions,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row,.line{justify-content:space-between}
+header{border-bottom:1px solid #303938;padding:16px 5%;color:var(--soft);font-size:14px}header b{font:21px Georgia;color:#f8f1df}i{font-style:normal;color:var(--gold)}
+main{width:min(780px,92%);margin:4vh auto 70px}
+button,select{font:inherit;font-size:14px;color:inherit;border:1px solid var(--line);background:#212b2a;padding:10px 17px;border-radius:13px;cursor:pointer}button:hover,button:focus-visible{border-color:var(--gold)}button:focus-visible{outline:2px solid var(--gold)}
+nav{gap:3px}nav button,.quiet{background:transparent;color:var(--soft);border-color:transparent;padding:8px 12px}
+nav button[aria-pressed=true]{background:#35413c;color:var(--gold)}
+h1,h2,h3{font:normal  clamp(40px,6vw,58px)/1.1 Georgia;margin:8px 0 12px}
+h2{font-size:clamp(29px,4vw,40px);max-width:540px}h3{font-size:25px;margin:0}
+small,p{color:var(--soft)}p{margin:8px 0 20px}small{font-size:14px}
+.k{font-size:11px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;font-weight:600}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#253231,#273b3c);border:1px solid #445652;border-radius:25px;margin:18px 0 24px;padding:clamp(20px,4vw,38px)}
+svg{position:absolute;right:0;bottom:0;height:100%;width:55%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 46%)}
+.hero h2,.hero p{max-width:65%}
+.energy{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.energy button{padding:16px 6px;font-size:17px}.energy span{display:block;margin:0 auto 8px;width:32px;height:13px;border-radius:5px;border:1px solid currentColor;padding:2px}
+.energy span:before{content:"";display:block;background:currentColor;width:var(--fill);height:100%;border-radius:2px}
+.energy [aria-pressed=true]{color:var(--gold);background:#36372d;border-color:#d4ae70}
+.primary{background:var(--gold);color:#28251d;font-weight:650;padding:13px 22px;border:0}.primary:hover{background:#ffdea4}
+.line{padding:17px 2px;border-bottom:1px solid var(--line);gap:16px;flex-wrap:nowrap}.line b{font-weight:500;flex:1}.line small{display:block}
+.num{color:var(--gold);font:italic 30px Georgia;width:30px;text-align:center}
+.group{margin:30px 0 10px}.check{border-radius:50%;padding:0;width:33px;height:33px;font-size:18px;color:#c2dfcb}
+summary{cursor:pointer;padding:16px 0;color:#d7e2da}details{margin-top:14px}
+.step{border-left:2px solid #d7b47e;padding-left:14px;margin:24px 0;max-width:65%}
+.step small{display:block;color:var(--gold);margin-bottom:4px}
+#clock{border-radius:30px;font-variant-numeric:tabular-nums;color:var(--gold)}
+#notice{margin-top:22px;color:var(--gold)}
+@media(max-width:620px){header{justify-content:center;gap:8px}nav{width:100%;justify-content:center}nav button{font-size:13px;padding:8px}main{margin-top:20px}.hero h2,.hero p,.step{max-width:100%}.hero{padding-bottom:95px}svg{width:100%;height:115px;mask-image:linear-gradient(transparent,#000 45%)}.actions{gap:6px}.actions button{padding:11px}.energy button{font-size:15px}.line{gap:8px}.row{gap:8px}}
+</style>
+<header><b><i>✧</i> Cognitive OS</b><small>Preview · Sample day</small>
+<nav aria-label="Preview scenes"><button onclick="show(0)">Choose my day</button><button onclick="show(1)">The 1</button><button onclick="show(2,true)">Full 1–2–3</button></nav></header>
+<main>
+<div class="row"><div><div class="k" id="date"></div><h1>Today</h1></div>
+<button id="clock" onclick="timer()">◷　5 min timer</button></div>
+<div id="scene"></div><div id="notice" role="status"></div>
+</main>
+<template id="land"><svg viewBox="0 0 420 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs><radialGradient id="glow"><stop stop-color="#fac689" stop-opacity=".45"/><stop offset="1" stop-color="#fac689" stop-opacity="0"/></radialGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe8aa"/><stop offset="1" stop-color="#de9067"/></linearGradient></defs>
+<circle cx="292" cy="151" r="151" fill="url(#glow)"/>
+<g fill="none" stroke="#efcea1" opacity=".3"><circle cx="292" cy="151" r="84"/><circle cx="292" cy="151" r="103"/></g>
+<circle cx="292" cy="151" r="63" fill="url(#sun)"/>
+<path fill="#708580" d="M0 200Q116 104 204 163T420 115V300H0"/>
+<path fill="#486766" d="M0 213Q136 161 213 188T420 137V300H0"/>
+<path fill="#34504f" d="M0 211Q127 157 257 215T420 194V300H0"/>
+<path fill="#203b39" d="M0 255Q126 282 235 232T420 206V300H0"/>
+<path fill="#192e2c" d="M0 286Q134 251 236 268T420 224V300H0"/>
+<g fill="#ffdf9f"><path d="M170 58l2 9 8 2-8 2-2 9-2-9-8-2 8-2zM379 80l2 6 5 2-5 1-2 7-1-7-6-1 6-2z"/><circle cx="214" cy="39" r="1.8"/><circle cx="330" cy="47" r="2"/><circle cx="133" cy="108" r="2"/></g>
+</svg></template>
+<script>
+const el=id=>document.getElementById(id), scene=el("scene"),art=el("land").innerHTML;
+el("date").textContent=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"America/Chicago"});
+let energy="Medium",end=0,swap=false;
+function tick(){const left=Math.ceil((end-Date.now())/1000);el("clock").textContent=left>0?"◷　"+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+"　×":end?"✓ Five minutes counts.":"◷　5 min timer"}
+function timer(){end=end>Date.now()?0:Date.now()+300000;tick();el("notice").textContent=end?"✦ You started!":""}
+setInterval(tick,500);
+function line(n,t,sub){return '<div class="line"><span class="num">'+n+'</span><b>'+t+'<small>'+sub+'</small></b></div>'}
+function task(t,sub){return '<div class="line"><button class="check" aria-label="Finish '+t+'" onclick="this.textContent=\'✓\';this.disabled=true;el(\'notice\').textContent=\'✦ Nice work!\'"></button><b>'+t+'<small>'+sub+'</small></b></div>'}
+function show(n,full=false){
+document.querySelectorAll("nav button").forEach((b,i)=>b.setAttribute("aria-pressed",i===n));el("notice").textContent="";
+const low=energy==="Low"&&!full;
+const title=swap?"Sketch a project outline":low?"Open the lab notes":"Write one portfolio paragraph";
+if(n===0)scene.innerHTML='<section class="hero">'+art+'<div class="k">Your 1 · 2 · 3</div><h2>One thing at a time.</h2><p>Choose your energy. I’ll pick a place to start.</p></section><h3>How’s your energy?</h3><div class="energy">'+["Low","Medium","High"].map((v,i)=>'<button aria-pressed="'+(energy===v)+'" onclick="energy=this.textContent;show(0)"><span style="--fill:'+((i+1)*33)+'%"></span>'+v+'</button>').join("")+'</div><div class="row"><select aria-label="Optional mood"><option>Mood · optional</option><option>Calm</option><option>Happy</option><option>Tired</option></select><button class="primary" onclick="show(1)">Choose my day for me　→</button></div><div class="group">'+line(1,"One main thing",low?"Just the smallest step.":"Start here.")+(low?"":line(2,"Two supporting tasks","Career and CyberGradChronicles when possible.")+line(3,"Three quick extras","Folded away until you want them."))+'</div>';
+if(n===1)scene.innerHTML='<section class="hero">'+art+'<div class="k">The 1　·　Portfolio　·　'+(low?'2':'15')+' min</div><h2>'+title+'</h2><div class="step"><small>Your tiny first step</small>'+(swap?'Write a working title.':low?'Find the latest entry.':'Open your lab notes and pick one finding.')+'</div><div class="actions"><button class="primary" onclick="show(2)">✓ Done</button><button onclick="show(2)">Done for today</button></div></section><div class="actions"><button onclick="el(\'help\').hidden=!el(\'help\').hidden">I’m stuck</button><button class="quiet" onclick="swap=!swap;show(1)">⇄ Swap this one</button><button class="quiet" onclick="show(0)">Change energy</button></div><p id="help" hidden>Try swapping this one or start the timer above.</p><p class="group">'+(low?'Everything else is a bonus.':'The 2s will appear when you’re ready. The 3s can wait.')+'</p>';
+if(n===2)scene.innerHTML='<section class="hero">'+art+'<div class="k">✦　The 1　·　Complete</div><h2>Today counts.</h2><p>✓ '+title+'</p><button onclick="this.textContent=\'✓ Added to Wins\';this.disabled=true">Add to Wins</button></section>'+(low?'<p>Everything else is a bonus.</p>':'<h3>The 2s</h3>'+task("Practice one interview answer","Career · 15 min")+task("Outline the next newsletter","CyberGradChronicles · 20 min")+'<details '+(full?'open':'')+'><summary>The 3s　·　Quick extras</summary>'+task("Save the article link","Research · 2 min")+task("File a receipt","Adulting · 5 min")+task("Name the new prompt","AI · 8 min")+'</details>')+'<button class="quiet" onclick="show(0)">↺ Start the preview again</button>';
+}
+show(location.hash==="#full"?2:location.hash==="#one"?1:0,true)
+</script></html>

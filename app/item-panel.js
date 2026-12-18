@@ -7,7 +7,7 @@ import { submitItem, removeItem } from "./item-actions";
 import { StatusButtons } from "./status-buttons";
 import Steps, { DeleteChoice } from "./steps";
 
-export function CopyButton({ text }) {
+export function CopyButton({ text, label = "Copy" }) {
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!message) return;
@@ -25,7 +25,7 @@ export function CopyButton({ text }) {
     }
   }
   return <button type="button" className="copy-text" onClick={copy} disabled={!text} aria-live="polite">
-    {message || "Copy"}
+    {message || label}
   </button>;
 }
 

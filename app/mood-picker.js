@@ -5,9 +5,9 @@ export function MoodLabel({ name }) {
   return <span className="mood-label" style={{borderColor:color}}>{emoji} {name}</span>;
 }
 
-export default function MoodPicker({ choices, change, locked }) {
+export default function MoodPicker({ choices, change, locked, label = "How are you feeling?" }) {
   return <details className="mood-picker">
-    <summary>{choices.length ? choices.map(name => <MoodLabel key={name} name={name} />) : "How are you feeling?"}</summary>
+    <summary>{choices.length ? choices.map(name => <MoodLabel key={name} name={name} />) : label}</summary>
     <div>
       {Object.entries(moods).map(([name]) => {
         const checked = choices.includes(name);

@@ -281,15 +281,9 @@ nav a { padding-block: 8px; }
 }
 
 .item-panel input.star { display: inline; width: auto; min-height: 0; accent-color: var(--gold); }
-.today .card { display: block; margin: 16px 0; padding: clamp(18px,4vw,34px); overflow-wrap: anywhere; }
-.today h2 { margin: 10px 0 18px; }
-.today .tier-1 h2, .focus h2 { font-size: clamp(32px,5vw,48px); }
-.today button { margin: 0; padding: 9px 14px; color: var(--muted); border: 1px solid #535855; background: transparent; }
-.today button.primary, .today button[aria-pressed=true] { background: var(--gold); color: #211d17; }
-.today .card > div:last-child .primary { margin-top: 18px; }
-.today button:enabled:hover { border-color: var(--gold); background: #37362c; color: var(--gold); }
-.today .eyebrow, .today summary { color: var(--gold); cursor: pointer; margin-top: 20px; }
-.today input:not([type=checkbox]) { display: block; padding: 10px; margin: 12px 0; max-width: 100%; font: inherit; }
-.focus { inset: 0; width: 100%; max-width: none; padding: 10vh max(6vw, (100vw - 650px)/2); overflow-wrap: anywhere; }
-.timer strong { display: block; font: 48px Georgia,serif; margin-top: 24px; color: var(--gold); }
-.today .card .mood-picker { margin: 20px 0 6px; }
+.returning { margin: 24px auto; width: min(740px,90%); }
+.returning h2 { margin-top: 0; }
+.returning button { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .day-counts, .spark { animation: settle .35s ease-out; }
+}

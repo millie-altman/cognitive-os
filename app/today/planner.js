@@ -1,5 +1,6 @@
 "use client";
 
+import "./today.css";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { areaName, directory } from "../../lib/labels";
@@ -18,6 +19,7 @@ function Timer({close,end,setEnd}) {
     return () => clearInterval(interval);
   },[end]);
   return <div className="timer">
+    <p className="spark" role="status">✦ You started!</p>
     <strong>{seconds ? Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0") : "Five minutes counts."}</strong>
     <div className="labels">
       {!seconds && <button onClick={() => setEnd(Date.now()+300000)}>Five more minutes</button>}
@@ -48,49 +50,108 @@ function Choice({row,run,busy,day}) {
   </section>;
 }
 
-function Pick({pick,energy,busy,run}) {
+function Energy({energy,setEnergy,busy}) {
+  return <div className="energy" role="group" aria-label="Energy">
+    {["low","medium","high"].map((level,index) =>
+      <button key={level} aria-pressed={energy === level} disabled={busy} onClick={() => setEnergy(level)}>
+        <span style={{"--fill":(index+1)*33+"%"}} />{level[0].toUpperCase()+level.slice(1)}
+      </button>)}
+  </div>;
+}
+
+function Line({number,title,detail}) {
+  return <div className="line">
+    <span className="num">{number}</span><b>{title}<small>{detail}</small></b>
+  </div>;
+}
+
+function Pick({pick,energy,busy,run,end,setEnd,start,focused,setFocused,rerolled}) {
   const {row,tier} = pick;
   const [stuck,setStuck] = useState(false);
-  const [end,setEnd] = useState(null);
-  const [focused,setFocused] = useState(false);
-  const start = () => setEnd(current => current || Date.now()+300000);
+  const [expanded,setExpanded] = useState(false);
+  const [changing,setChanging] = useState(false);
   const focus = useRef(null);
   const {title,tiny,original} = presentation(row,energy,tier);
   const link = directory.find(area => area.key === row.area).href+"?item="+row.id;
+  const meta = areaName(row.area) + (row.minutes && title === original ? " · "+row.minutes+" min" : "");
   const task = <>
     <h2>{title}</h2>
     {title !== original && <p>{original}</p>}
-    {title !== tiny && <p>Start here · {tiny}</p>}
+    {title !== tiny && <div className="step"><small>Your tiny first step</small>{tiny}</div>}
   </>;
-  return <section className={"card pick tier-"+tier}>
-    <Link className="eyebrow" href={link}>{areaName(row.area)} ↗</Link>
-    {task}
-    <div className="labels">
-      <button className="primary" disabled={busy} onClick={() => run("done",row.id)}>Done</button>
-      <button disabled={busy} onClick={() => run("today",row.id)}>Done for today</button>
-      <button disabled={busy} aria-expanded={stuck} onClick={() => setStuck(!stuck)}>I'm stuck</button>
-      <button disabled={busy} onClick={() => run("swap",row.id)}>Swap this one</button>
-      <button onClick={() => { start(); setFocused(true); focus.current.showModal(); }}>Focus mode</button>
-    </div>
-    {stuck && <div className="labels">
-      <button disabled={busy} onClick={() => run("swap",row.id)}>Swap it</button>
-      <button onClick={start}>Start a 5-minute timer</button>
-      <button disabled={busy} onClick={() => run("smaller",row.id)}>✨ Make it smaller</button>
-    </div>}
-    <dialog ref={focus} className="focus" onClose={() => setFocused(false)}>
+  return <section>
+    {tier === 1 ? <div className="hero">
+      <Link className="k" href={link}>The 1　·　{meta}</Link>
       {task}
-      {focused && <Timer end={end} setEnd={setEnd} close={() => { setEnd(null); focus.current.close(); }} />}
+      <div className="actions">
+        <button className="primary" disabled={busy} onClick={() => run("done",row.id)}>✓ Done</button>
+        <button disabled={busy} onClick={() => run("today",row.id)}>Done for today</button>
+      </div>
+    </div> : <div className="line">
+      <button className="check" aria-label={"Finish "+title} disabled={busy} onClick={() => run("done",row.id)}>✓</button>
+      <button className="task-title" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {title}<small>{meta}</small>
+      </button>
+    </div>}
+    {(tier === 1 || expanded) && <>
+      {tier !== 1 && <div className="step"><Link href={link}>Open item ↗</Link><p>{tiny}</p>
+        <button disabled={busy} onClick={() => run("today",row.id)}>Done for today</button></div>}
+      <div className="actions">
+        <button disabled={busy} aria-expanded={stuck} onClick={() => setStuck(!stuck)}>I’m stuck</button>
+        <button className="quiet" disabled={busy} onClick={() => run("swap",row.id)}>⇄ Swap this one</button>
+        {tier === 1 && <button className="quiet" aria-expanded={changing} onClick={() => setChanging(!changing)}>Change energy</button>}
+        <button className="quiet" onClick={() => { start(); setFocused(row.id); focus.current.showModal(); }}>Focus mode</button>
+      </div>
+      {changing && <Energy energy={energy} busy={busy} setEnergy={level => {
+        setChanging(false);
+        if (level !== energy) run("energy",null,level);
+      }} />}
+      {stuck && <div className="labels">
+        <button disabled={busy} onClick={() => run("swap",row.id)}>Swap it</button>
+        <button onClick={() => { start(); document.getElementById("day-timer")?.scrollIntoView(); }}>{end ? "Show timer" : "Start a 5-minute timer"}</button>
+        <button disabled={busy} onClick={() => run("smaller",row.id)}>✨ Make it smaller</button>
+      </div>}
+      {tier === 1 && <>
+        <p className="group">{energy === "low" ? "Everything else is a bonus." : "The 2s will appear when you’re ready. The 3s can wait."}</p>
+        {!rerolled && <button className="quiet" disabled={busy} onClick={() => run("reroll")}>Reroll · once today</button>}
+      </>}
+    </>}
+    <dialog ref={focus} className="focus" onClose={() => setFocused(null)}>
+      {task}
+      {focused === row.id && <Timer end={end} setEnd={setEnd} close={() => { setEnd(null); focus.current.close(); }} />}
       <button onClick={() => focus.current.close()}>Leave focus</button>
     </dialog>
-    {end && !focused && <Timer end={end} setEnd={setEnd} close={() => setEnd(null)} />}
   </section>;
 }
 
+function Clock({end,start,close}) {
+  const [now,setNow] = useState(0);
+  useEffect(() => {
+    if (!end) return;
+    setNow(Date.now());
+    const interval = setInterval(() => setNow(Date.now()),500);
+    return () => clearInterval(interval);
+  },[end]);
+  const seconds = Math.min(300, Math.ceil((end-now)/1000));
+  return <button id="day-timer" aria-label={end ? "Close timer" : "Start a 5-minute timer"}
+    onClick={end ? close : start}>{!end ? "◷　5 min timer" : seconds > 0 ?
+      "◷　"+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")+"　×" : "✓ Five minutes counts."}</button>;
+}
+
 export default function Planner({view}) {
+  const [end,setEnd] = useState(null);
+  const [focused,setFocused] = useState(null);
+  const start = () => {
+    if (!end || end <= Date.now()) {
+      setEnd(Date.now()+300000);
+      setMessage("✦ You started!");
+    }
+  };
   const [energy,setEnergy] = useState("medium");
   const [choices,setChoices] = useState([]);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
+  const [reward,setReward] = useState(null);
   const [goal,setGoal] = useState(null);
   const guard = useRef(false);
   useEffect(() => {
@@ -107,8 +168,9 @@ export default function Planner({view}) {
     try {
       const result = await updateDay(view.day,view.version,action,id,value,action === "pick" ? choices : []);
       const error = typeof result === "string" ? result : null;
+      if (result?.reward) setReward(result.reward);
       if (result?.goal) setGoal(result.goal);
-      setMessage(error || ({today:"That counts. It’s still open.", done:"Done. Nice work!",
+      setMessage(error || ({today:"That counts. It’s still open.", done:"✦ Nice work!", win:"Saved to Wins.",
         smaller:"New first step saved.",release:"Saved in Archive.",schedule:"Date saved."}[action] || ""));
       if (!error && action === "pick") setChoices([]);
     } catch {
@@ -120,10 +182,19 @@ export default function Planner({view}) {
   }
   const remaining = view.picks.filter(p => !p.counted);
   const cards = tier => remaining.filter(p => p.tier === tier).map(p =>
-    <Pick key={p.id} pick={p} energy={view.energy} run={run} busy={busy} />);
+    <Pick end={end} setEnd={setEnd} start={start} focused={focused} setFocused={setFocused}
+      rerolled={view.rerolled} key={p.id} pick={p} energy={view.energy} run={run} busy={busy} />);
   const one = cards(1), twos = cards(2), threes = cards(3);
+  const first = view.picks.find(p => p.tier === 1);
+  const winButton = p => <button disabled={busy || !!p.win} onClick={() => run("win",p.id)}>
+    {p.win ? "✓ Added to Wins" : "Add to Wins"}
+  </button>;
+  const date = new Date(view.day).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"});
   return <main className="today">
-    <h1>Today</h1>
+    <div className="row">
+      <div><div className="k">{date}</div><h1>Today</h1></div>
+      <Clock end={end} start={start} close={() => { setEnd(null); setMessage(""); }} />
+    </div>
     {goal && <StatusDialog request={{row:goal,status:"done",ready:true}} busy={busy}
       close={() => setGoal(null)} apply={async (row,status,options) => {
         setBusy(true);
@@ -132,28 +203,44 @@ export default function Planner({view}) {
         setGoal(null);
         setMessage(saved ? "Goal finished." : "Couldn’t finish this goal. Check its tasks and try again.");
       }} />}
-    <div role="status">{message}</div>
+    <div role="status" className="put-away" key={message}>{message}</div>
     {/* A choice is shown only for an active task. */}
     {view.prompts.map(row => <Choice key={row.id} day={view.day} row={row} run={run} busy={busy} />)}
-    {!view.picks.length ? view.available ? <section className="card">
-      <h2>How's your energy?</h2>
-      <div className="filters">{["low","medium","high"].map(level =>
-        <button key={level} aria-pressed={energy === level} disabled={busy}
-          onClick={() => setEnergy(level)}>{level}</button>)}</div>
-      <MoodPicker choices={choices} change={setChoices} locked={busy} />
-      <small>Optional · Saved locally with your pick</small>
-      <div><button className="primary" disabled={busy} onClick={() => run("pick",null,energy)}>Pick my day</button></div>
-    </section> : <div className="sheet empty">
-      <p>All clear for now. Capture a thought whenever you like.</p>
+    {!view.picks.length ? view.available ? <>
+      <section className="hero">
+        <div className="k">Your 1 · 2 · 3</div>
+        <h2>One thing at a time.</h2>
+        <p>Choose your energy. I’ll pick a place to start.</p>
+      </section>
+      <h3>How’s your energy?</h3>
+      <Energy energy={energy} busy={busy} setEnergy={setEnergy} />
+      <div className="row">
+        <MoodPicker label="Mood · optional" choices={choices} change={setChoices} locked={busy} />
+        <button className="primary" disabled={busy} onClick={() => run("pick",null,energy)}>Choose my day for me　→</button>
+      </div>
+      <div className="group">
+        <Line number="1" title="One main thing" detail={energy === "low" ? "Just the smallest step." : "Start here."} />
+        {energy !== "low" && <>
+          <Line number="2" title="Two supporting tasks" detail="Career and CyberGradChronicles when possible." />
+          <Line number="3" title="Three quick extras" detail="Folded away until you want them." />
+        </>}
+      </div>
+    </> : <section className="hero">
+      <h2>All clear for now.</h2><p>Capture a thought whenever you like.</p>
       <Link className="action" href="/brain-dump">Brain Dump</Link>
-    </div> : one.length ? <>
-      <div className="eyebrow">The 1</div>{one}
-      {!view.rerolled && <button disabled={busy} onClick={() => run("reroll")}>Reroll · once today</button>}
-    </> : <>
-      <h2>Today counts.</h2>
+    </section> : one.length ? one : <>
+      <section className="hero day-counts">
+        <div className="k">✦　The 1　·　Complete</div>
+        <h2>Today counts.</h2>
+        <p>✓ {first?.title}</p>
+        {reward && <p>Fancy a treat? {reward}</p>}
+        {first && winButton(first)}
+      </section>
       {view.energy === "low" && <p>Everything else is a bonus.</p>}
-      {!!twos.length && <><div className="eyebrow">The 2s</div>{twos}</>}
-      {!!threes.length && <details><summary>The 3s · a little extra</summary>{threes}</details>}
+      {!!twos.length && <><h3>The 2s</h3>{twos}</>}
+      {!!threes.length && <details><summary>The 3s　·　Quick extras</summary>{threes}</details>}
+      {view.picks.filter(p => p.counted && p.tier !== 1).map(p =>
+        <div className="labels" key={p.id}>{winButton(p)}<small>{p.title}</small></div>)}
       {!remaining.length && <Link href="/brain-dump" className="action">Brain Dump</Link>}
     </>}
   </main>;
