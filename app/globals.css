@@ -261,3 +261,21 @@ nav a { position: relative; }
 .journal .mood-grid button:enabled:hover, .journal .mood-week button:enabled:hover { background: #434549; }
 .mood-editor { padding: 12px; margin: 12px 0; }
 .mood-editor input { max-width: 100%; font: inherit; padding: 6px; }
+
+
+.action, .empty button {
+  display: inline-block; margin: 16px 0 0; padding: 10px 20px; border-radius: 12px;
+  background: var(--gold); color: #211d17; font-size: 16px; font-weight: 600;
+}
+.archive .sheet button.row-title { font-size: 16px; }
+.archive .sheet td:last-child button { margin: 6px 0; padding: 6px 12px; }
+.archive .original, .row-title { overflow-wrap: anywhere; }
+:target { outline: 1px solid var(--gold); scroll-margin: 24px; }
+nav a { padding-block: 8px; }
+@media (max-width: 720px) {
+  .tools > *, .tools select, .page-title > * { min-width: 0; max-width: 100%; }
+  .tools, .page-title, .archive td[data-label] { flex-wrap: wrap; }
+  .archive .sheet td:last-child { align-items: center; }
+  .archive .sheet td:last-child br { display: none; }
+  .sheet .branch { min-width: 0; }
+}

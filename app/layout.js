@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { reviewCount } from "../lib/dumps";
 import "./globals.css";
 
-export const metadata = { title: "Brain Dump · Cognitive OS" };
+export const metadata = { title: "Cognitive OS" };
 
 export default async function Layout({ children }) {
   await connection();

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { directory, types } from "../../lib/labels";
-import { addedDate } from "../../lib/overview";
+import ItemTable from "../item-table";
 import { archiveGroups } from "../../lib/status";
 import { mark } from "../item-actions";
 
@@ -22,7 +22,7 @@ export default function Archive({ rows }) {
     setBusy(false);
   }
 
-  return <main className="archive">
+  return <main className="workspace archive">
     <h1>Archive</h1>
     <p>Finished and set aside</p>
     <input type="search" aria-label="Search archive" placeholder="Search titles, notes and reflections"
@@ -38,21 +38,14 @@ export default function Archive({ rows }) {
       </select>
     </div>
     <div role="status">{message}</div>
-    {!groups.length && <p>{rows.length ? "No matches." : "Done and archived items will appear here."}</p>}
+    {!groups.length && <div className="empty">
+      <p>{rows.length ? "Nothing matches these filters." : "Finished items will be here when you need them."}</p>
+      {rows.length ? <button onClick={() => { setQuery(""); setArea(""); setType(""); }}>Clear filters</button>
+        : <Link className="action" href="/overview">View areas</Link>}
+    </div>}
     {groups.map(([month,items]) => <section key={month}>
       <h2>{month}</h2>
-      {items.map(row => {
-        const entry = directory.find(a => a.key === row.area);
-        return <article key={row.id} className="archive-row">
-          <div>
-            <Link href={entry.href+"?item="+row.id}>{row.text} ↗</Link>
-            <small>{entry.label} · {row.type} · {row.status}
-              {row.status_changed_at && " · "+addedDate(row.status_changed_at)}</small>
-            {row.reflection && <p>What I learned · {row.reflection}</p>}
-          </div>
-          <button disabled={busy} onClick={() => restore(row)}>Restore</button>
-        </article>;
-      })}
+      <ItemTable visible={items} label={month} busy={busy} restore={restore} />
     </section>)}
   </main>;
 }

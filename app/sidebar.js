@@ -19,13 +19,16 @@ function Navigation({ close, count }) {
   }
   return <nav aria-label="Main navigation">
     <div className="brand"><Icon name="compass" /><span>Cognitive OS</span></div>
-    {link({href:"/overview", icon:"overview", label:"Overview"})}
+    {link({href:"/today", icon:"calendar", label:"Today"})}
     {link({href:"/", icon:"dump", label:"Brain Dump"})}
-    {link({href:"/mood", icon:"mood", label:"Mood"})}
+    {link({href:"/overview", icon:"overview", label:"Overview"})}
     <div className="kicker"><span>Areas</span></div>
     {directory.map(link)}
-    <div className="kicker"><span>System</span></div>
+    <div className="kicker"><span>Personal</span></div>
+    {link({href:"/wins", icon:"win", label:"Wins"})}
+    {link({href:"/mood", icon:"mood", label:"Mood"})}
     {link({href:"/archive", icon:"archive", label:"Archive"})}
+    {link({href:"/search", icon:"search", label:"Search"})}
     {link({href:"/settings", icon:"settings", label:"Settings"})}
   </nav>;
 }

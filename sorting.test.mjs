@@ -665,3 +665,29 @@ test("Archive groups months in Chicago, newest first, with undated history last"
   assert.deepEqual(groups.map(([month]) => month),["March 2026","February 2026","Date unknown"]);
   assert.deepEqual(groups[0][1].map(r => r.id),[3,2]);
 });
+
+test("Search finds original dumps and finished steps without mood fields", async () => {
+  const { searchLibrary } = await import("./lib/status.js");
+  const rows = [{id:1,type:"task",text:"Make a boat"},
+    {id:2,parent_id:1,type:"task",text:"Fold paper",status:"done"},
+    {id:3,text:"Sketch",notes:"paper",status:"archived"}];
+  const dumps = ["unsorted","accepted","needs_review"].map((status,id) =>
+    ({status,id,text:"Paper boat",created_at:"2026-01-01"}));
+  const result = searchLibrary(rows,dumps," PAPER ");
+  assert.equal(result.dumps.length,3);
+  assert.deepEqual(result.items.map(row => row.status),["done","archived"]);
+  assert.equal(result.items[0].isStep,true);
+  assert.equal(searchLibrary(rows,dumps," ").items.length,0);
+  assert.equal(searchLibrary(rows,[{text:"Boat",mood:"calm"}],"calm").dumps.length,0);
+});
+
+test("Calendar draft uses only title and the one-day date range", async () => {
+  const { calendarDraft } = await import("./lib/overview.js");
+  const row = {text:"Paper & ink", notes:"private", captured:"2026-12-31T17:00:00Z",deadline:"today"};
+  const url = new URL(calendarDraft(row));
+  assert.equal(url.hostname,"calendar.google.com");
+  assert.deepEqual(Object.fromEntries(url.searchParams),{
+    action:"TEMPLATE",text:row.text,dates:"20261231/20270101"
+  });
+  assert.equal(calendarDraft({...row,deadline:"later"}),null);
+});

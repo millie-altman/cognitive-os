@@ -32,8 +32,11 @@ export default function SortedDumps({ dumps, reopen }) {
     <input type="search" value={query} aria-label="Search sorted dumps"
       placeholder="Search original dumps and thoughts" onChange={event => setQuery(event.target.value)} />
     <div role="status">{error}</div>
-    {!visible.length && <p>{term ? "No matching dumps." : "Dumps you put away will appear here."}</p>}
-    {visible.map(dump => <details key={dump.id}>
+    {!visible.length && <div className="empty"><p>{term ? "No matching dumps." : "Dumps you put away will appear here."}</p>
+      {term ? <button onClick={() => setQuery("")}>Clear search</button> :
+        <Link className="action" href="/">Add a thought</Link>}
+    </div>}
+    {visible.map(dump => <details id={"dump-"+dump.id} key={dump.id}>
       <summary><span>{dump.text}</span><time dateTime={dump.created_at}>{addedDate(dump.created_at)}</time></summary>
       <div className="original">
         <p>{dump.text}</p>

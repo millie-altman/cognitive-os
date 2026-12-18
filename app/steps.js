@@ -28,7 +28,7 @@ export default function Steps({item, rows, busy, setBusy, expand, offerFinish}) 
   async function change(action, value, id = item.id) {
     if (busy) return;
     setBusy(true);
-    const result = await organize(id, action, value).catch(() => ({error:"Couldn’t update steps."}));
+    const result = await organize(id, action, value).catch(() => ({error:"Couldn’t update steps. Refresh and try again."}));
     setBusy(false);
     if (result.error) return setMessage(result.error);
     if (action === "add") setText("");

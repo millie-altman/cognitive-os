@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { directory, typesFor, areaName, resourceTypes, hasInstructions, hasStatus, usageStatuses } from "../lib/labels";
-import { addedDate } from "../lib/overview";
+import { addedDate, calendarDraft } from "../lib/overview";
 import { submitItem, removeItem } from "./item-actions";
 import { StatusButtons } from "./status-buttons";
 import Steps, { DeleteChoice } from "./steps";
@@ -29,16 +29,16 @@ export function CopyButton({ text }) {
   </button>;
 }
 
-export function OverviewAdd() {
+export function OverviewAdd({ heading = "Overview", filter }) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState("");
   return <>
     <div className="page-title">
-      <h1>Overview</h1>
+      <h1>{heading}</h1>
       <button onClick={() => setOpen(true)}>+ Add</button>
     </div>
     {notice && <div role="status">{notice}</div>}
-    {open && <ItemPanel area="Adulting" onClose={message => {
+    {open && <ItemPanel area="Adulting" filter={filter} onClose={message => {
       setOpen(false);
       setNotice(message);
     }} />}
@@ -57,6 +57,7 @@ export default function ItemPanel({ item, area, filter, act, statusBusy, onClose
   const [selectedArea, setSelectedArea] = useState(area);
   const [instructions, setInstructions] = useState(item?.resource_text ?? "");
   const [deadline, setDeadline] = useState(item?.deadline || "");
+  const calendar = item && !dirty && calendarDraft(item);
   const phrase = deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline);
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function ItemPanel({ item, area, filter, act, statusBusy, onClose
     }
     setBusy(true);
     const result = await submitItem(item?.id ?? null, fields)
-      .catch(() => ({error: "Couldn’t confirm the save. Your changes are still here."}));
+      .catch(() => ({error: "Couldn’t confirm the save. Refresh to check."}));
     setBusy(false);
     if (result.error) return setError(result.error);
     onClose(item ? "Saved in " + areaName(fields.area) + "." : "Added to " + areaName(fields.area) + ".", fields);
@@ -150,6 +151,10 @@ export default function ItemPanel({ item, area, filter, act, statusBusy, onClose
           <input name="deadline" type={phrase ? "text" : "date"} value={deadline}
             onChange={event => setDeadline(event.target.value)} />
         </label>
+        {calendar && <button type="button" className="quiet"
+          onClick={() => window.open(calendar, "_blank", "noopener,noreferrer")}>
+          Google Calendar ↗ <small>Title and date only</small>
+        </button>}
         {phrase && <button type="button" className="quiet" onClick={() => { setDeadline(""); setDirty(true); }}>Choose a calendar date</button>}
         <label>Notes <small>Optional</small>
           <textarea name="notes" defaultValue={item?.notes} placeholder="Add a little context…" />

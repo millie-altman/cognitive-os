@@ -1,13 +1,14 @@
 ﻿"use client";
 
 import { useState } from "react";
-import { filters, typesFor, hasInstructions, hasStatus } from "../../../lib/labels";
-import { hierarchy, actionable, addedDate, dueLabel } from "../../../lib/overview";
+import { filters, typesFor } from "../../../lib/labels";
+import { hierarchy } from "../../../lib/overview";
 import { StatusDialog } from "../../status-buttons";
 import { canWin } from "../../../lib/status";
 import { mark } from "../../item-actions";
-import Icon, { TypeIcon } from "../../icon-set";
-import ItemPanel, { CopyButton } from "../../item-panel";
+import ItemTable from "../../item-table";
+import Icon from "../../icon-set";
+import ItemPanel from "../../item-panel";
 
 export default function AreaTable({area, initial, focus}) {
   const [panel, setPanel] = useState(focus ? {id:focus} : null);
@@ -88,39 +89,14 @@ export default function AreaTable({area, initial, focus}) {
         value={query} onChange={event => setQuery(event.target.value)} />
     </div>
     <div role="status" key={notice} className="put-away">{notice}</div>
-    <div className="sheet">
-      <table aria-label={area.label}>
-        <thead><tr>{["Title","Type","Deadline","Progress","Date added"].map(col => <th key={col}>{col}</th>)}</tr></thead>
-        <tbody>{visible.map(row => <tr key={row.id} onClick={() => {
-          if (saving === null) setPanel({id:row.id});
-        }}>
-          <td style={{paddingLeft: 6 + row.depth * 20}}>
-            <div className="branch">
-              {row.expandable && <button className="disclosure" aria-expanded={!collapsed.includes(row.id)}
-                aria-label={`Toggle steps for ${row.text}`} onClick={event => {
-                  event.stopPropagation();
-                  setCollapsed(ids => ids.includes(row.id) ? ids.filter(id => id !== row.id) : [...ids,row.id]);
-                }}>{collapsed.includes(row.id) ? "▸" : "▾"}</button>}
-              <button className="row-title" disabled={saving !== null}>{row.text}</button>
-            </div>
-            {row.status !== "active" && <small className="model-name">{row.status}</small>}
-            {(hasInstructions(row.type) || row.type === "agent") && row.target_model &&
-              <small className="model-name">{row.target_model}</small>}
-            {hasInstructions(row.type) && row.resource_text &&
-              <div className="resource"><pre>{row.resource_text}</pre><CopyButton text={row.resource_text} /></div>}
-            {hasStatus(row.type) && row.link && /^https?:\/\//i.test(row.link) &&
-              <a className="resource-link" href={row.link} target="_blank" rel="noopener noreferrer"
-                onClick={event => event.stopPropagation()}>Open link ↗</a>}
-          </td>
-          <td data-label="Type"><TypeIcon type={row.isStep ? "step" : row.type} /></td>
-          <td data-label="Deadline" title={row.deadline ?? ""}>{dueLabel(row)}</td>
-          <td data-label="Progress">{row.total ? `${row.completed} of ${row.total} done` :
-            actionable(row.type) ? row.status :
-            (hasStatus(row.type) && row.usage_status) || "—"}</td>
-          <td data-label="Date added">{addedDate(row.added)}</td>
-        </tr>)}</tbody>
-      </table>
-      {!visible.length && <p className="empty">{initial.length ? "Nothing matches this view." : "Thoughts you save in this area will appear here."}</p>}
-    </div>
+    {visible.length ? <ItemTable label={area.label} visible={visible} showArea={false}
+      busy={saving !== null} onOpen={row => setPanel({id:row.id})} collapsed={collapsed}
+      toggle={id => setCollapsed(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids,id])} />
+      : <div className="sheet empty">
+        <p>{initial.length ? "Nothing here just now." : "Add a thought whenever you’re ready."}</p>
+        {(filter || query || status !== "active") && <button onClick={() => {
+          setFilter(""); setQuery(""); setStatus("active");
+        }}>Clear filters</button>}
+      </div>}
   </main>;
 }

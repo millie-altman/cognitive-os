@@ -15,7 +15,7 @@ export async function submitItem(id, fields) {
     if (!result.error) revalidatePath("/", "layout");
     return result;
   } catch {
-    return { error: "Couldn’t save. Your changes are still here." };
+    return { error: "Couldn’t save. Try saving again." };
   }
 }
 

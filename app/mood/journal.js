@@ -104,6 +104,7 @@ export default function Journal({ rows, now, update }) {
       <h2>{title}</h2>
       <button aria-label={"Next "+view} disabled={end>today} onClick={() => choose(end)}>›</button>
     </div>
+    {!totals.length && <p>Log a mood below whenever you like.</p>}
     {totals.length > 0 && <div className="common">Most common
       {totals.filter(([,count]) => count===totals[0][1]).map(([name]) => <MoodLabel key={name} name={name} />)}
     </div>}

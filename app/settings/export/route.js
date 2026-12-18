@@ -9,6 +9,6 @@ export function GET() {
       "Content-Disposition": `attachment; filename="cognitive-os-${new Date().toISOString().slice(0, 10)}.json"`
     } });
   } catch {
-    return new Response("Could not export your data.", { status: 500 });
+    return new Response("Couldn’t export your data. Check the local app and try again.", { status: 500 });
   }
 }

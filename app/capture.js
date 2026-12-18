@@ -272,7 +272,7 @@ export default function Capture({ initial, save, sort, edit, review, quick = fal
       {!initial && <p>Couldn’t load earlier dumps. Refresh to try again.</p>}
       {initial && !dumps.length && <p>Nothing waiting to be sorted.</p>}
       {dumps.map(dump => (
-        <article key={dump.id}>
+        <article id={"dump-"+dump.id} key={dump.id}>
           <time dateTime={dump.created_at}>
             {new Date(dump.created_at).toLocaleString("en-US", {
               dateStyle: "medium", timeStyle: "short"
