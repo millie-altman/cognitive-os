@@ -1,4 +1,14 @@
 ﻿const paths = {
+  task: "M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM7 12l3 3 7-7",
+  step: "M5 4v10q0 2 2 2h13m-5-5 5 5-5 5",
+  goal: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z",
+  research: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6",
+  idea: "M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM9 20h6m-5 2h4",
+  person: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2q0-5 8-5t8 5v2",
+  prompt: "M3 4h18v13H9l-6 4ZM7 8l3 3-3 3m6-1h4",
+  tool: "M21 6l-5 5-3-3 5-5a6 6 0 0 0-8 7l-7 7a3 3 0 0 0 4 4l7-7a6 6 0 0 0 7-8Z",
+  agent: "M12 3v4M10 3h4M4 7h16v13H4zM8 11v2m8-2v2m-6 4h4M2 12v3m20-3v3",
+  archive: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
   mood: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9v1m6-1v1",
   settings: "M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z",
   compass: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16 8l-2 6-6 2 2-6Z",
@@ -17,6 +27,15 @@
   calendar: "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18",
   win: "M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"
 };
+
+const typeIcons = { skill: "cap", content: "feather", event: "calendar", feeling: "mood", "AI skill": "chip" };
+
+export function TypeIcon({ type }) {
+  const label = type[0].toUpperCase() + type.slice(1);
+  return <span className="type-icon" role="img" aria-label={label} title={label}>
+    <Icon name={typeIcons[type] ?? type} />
+  </span>;
+}
 
 export default function Icon({ name }) {
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"

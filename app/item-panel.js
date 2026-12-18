@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { directory, typesFor, areaName, resourceTypes, hasInstructions, hasStatus, usageStatuses } from "../lib/labels";
 import { addedDate } from "../lib/overview";
 import { submitItem, removeItem } from "./item-actions";
+import { StatusButtons } from "./status-buttons";
 import Steps, { DeleteChoice } from "./steps";
 
 export function CopyButton({ text }) {
@@ -44,10 +45,11 @@ export function OverviewAdd() {
   </>;
 }
 
-export default function ItemPanel({ item, area, filter, onClose, rows = [], expand, offerFinish }) {
+export default function ItemPanel({ item, area, filter, act, statusBusy, onClose, rows = [], expand, offerFinish }) {
   const [choosing, setChoosing] = useState(false);
   const hasChildren = item && rows.some(row => row.parent_id === item.id);
   const dialog = useRef(null);
+  const [dirty, setDirty] = useState(false);
   const title = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -99,11 +101,16 @@ export default function ItemPanel({ item, area, filter, onClose, rows = [], expa
       <h2 id="item-heading">{item ? "Item details" : "Add an item"}</h2>
       <button className="quiet" aria-label="Close panel" disabled={busy} onClick={() => onClose("")}>×</button>
     </div>
-    {item && <small>Added {addedDate(item.added)}</small>}
+    {item && <>
+      <small>Added {addedDate(item.added)} · {item.status} {item.status_changed_at && addedDate(item.status_changed_at)}</small>
+      {item.reflection && <p>What I learned · {item.reflection}</p>}
+      <StatusButtons row={item} disabled={busy || statusBusy || dirty} act={act} />
+      {dirty && <small>Save your edits before changing item status.</small>}
+    </>}
     {["goal","task"].includes(item?.type) && <Steps item={item} rows={rows} busy={busy}
       setBusy={setBusy} expand={expand} offerFinish={offerFinish} />}
-    <form onSubmit={save}>
-      <fieldset disabled={busy}>
+    <form onSubmit={save} onChange={() => setDirty(true)}>
+      <fieldset disabled={busy || statusBusy}>
         <label>Title<textarea ref={title} required name="text" rows={2} defaultValue={item?.text}
           placeholder="What’s on your mind?" onKeyDown={event => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -132,7 +139,7 @@ export default function ItemPanel({ item, area, filter, onClose, rows = [], expa
           </label>
         </div>
         <div hidden={!hasStatus(type)}>
-          <label>Status <small>Optional</small>
+          <label>Usage <small>Optional</small>
             <select name="usage_status" defaultValue={item?.usage_status ?? ""}>
               <option value="">No status</option>
               {usageStatuses.map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
@@ -143,7 +150,7 @@ export default function ItemPanel({ item, area, filter, onClose, rows = [], expa
           <input name="deadline" type={phrase ? "text" : "date"} value={deadline}
             onChange={event => setDeadline(event.target.value)} />
         </label>
-        {phrase && <button type="button" className="quiet" onClick={() => setDeadline("")}>Choose a calendar date</button>}
+        {phrase && <button type="button" className="quiet" onClick={() => { setDeadline(""); setDirty(true); }}>Choose a calendar date</button>}
         <label>Notes <small>Optional</small>
           <textarea name="notes" defaultValue={item?.notes} placeholder="Add a little context…" />
         </label>

@@ -109,3 +109,30 @@ and colors. Keep existing keys stable for saved history.
 3. In Mood, open the linked original, add a mood for yesterday, edit and
    delete that entry, then check Month and Year. In Settings, back up and
    export JSON. Check the moods array and dump_id links. Stop with Ctrl+C.
+
+## Finish, archive and restore
+
+Every item starts **Active**. Open its editor to mark it **Done**
+when finished, or **Archive** to set it aside. Save panel edits first.
+Switch between Active, Done, Archived and All in any area. Searching an
+area includes every status and checks titles, notes and reflections.
+
+- Research offers **Read it** and an optional one-line reflection. Agents
+  use **Built it**, tools **Tried it**, ideas **Did it**, and skills **Learned
+  it**. Other types use **Done**.
+- For research, agents, skills and goals, select **Add to Wins?** to create
+  a separate win in the same area. This starts unchecked. Restoring the
+  original keeps any win. The celebration respects reduced motion.
+- For tools and agents, choosing **using** activates the item and **stopped**
+  archives it. Restoring a stopped item clears that usage selection.
+- When archiving a goal or task, choose whether to include unfinished
+  steps. Finished steps still count. Restore individual items separately.
+  Active steps stay visible even if their parent is archived.
+- Open **Archive** to search done and archived items, filter by area or type,
+  and restore them. Changes appear newest first by Chicago month. Earlier
+  completions remain done under **Date unknown** because the original
+  database did not record when they were finished.
+
+SQLite backups and JSON exports include item status, the status change
+timestamp and research reflections. Status changes never delete an item
+or contact an AI provider.

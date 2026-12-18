@@ -22,7 +22,7 @@ export default function Steps({item, rows, busy, setBusy, expand, offerFinish}) 
   const list = childRows(rows, item.id);
   const goal = item.type === "goal";
   const step = parent?.type === "task";
-  const available = rows.filter(row => row.type === "task" && !row.parent_id &&
+  const available = rows.filter(row => row.type === "task" && row.status === "active" && !row.parent_id &&
     row.id !== item.id && (goal || !childRows(rows,row.id).length));
 
   async function change(action, value, id = item.id) {
@@ -46,7 +46,7 @@ export default function Steps({item, rows, busy, setBusy, expand, offerFinish}) 
       <h3>{goal ? "Tasks in this goal" : "Smaller steps"}</h3>
       {list.length > 0 && <small>{list.filter(row => row.done).length} of {list.length} done</small>}
       {list.map((child,i) => <div className="step-line" key={child.id}>
-        <span>{child.done ? "✓ " : ""}{child.text}</span>
+        <span>{child.done ? "✓ " : ""}{child.text}{child.status === "archived" && " · Archived"}</span>
         <button aria-label={`Move ${child.text} up`} disabled={busy || !i}
           onClick={() => change("up",child.id)}>↑</button>
         <button aria-label={`Move ${child.text} down`} disabled={busy || i === list.length - 1}

@@ -12,7 +12,7 @@ export const metadata = { title: "Overview · Cognitive OS" };
 
 export default function Overview() {
   const rows = areaRows();
-  const wins = rows.filter(row => row.type === "win").slice(0, 5);
+  const wins = rows.filter(row => row.type === "win" && row.status === "active").slice(0, 5);
   return <main className="workspace">
     <OverviewAdd />
     <h2>Your areas</h2>

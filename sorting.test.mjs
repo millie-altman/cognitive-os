@@ -242,7 +242,7 @@ test("area summaries, dates, finished toggle and type restrictions", async () =>
   assert.equal(summary(rows).goals, 1);
   assert.equal(summary(rows).next.id, task.id);
   assert.equal(dueLabel({captured:"2026-12-18T02:00:00Z",deadline:"tomorrow"}),"Dec 18, 2026");
-  assert.equal(db.setDone(rows.find(row => row.type === "win").id, area, true), false);
+  assert.equal(db.setDone(rows.find(row => row.type === "win").id, area, true), true);
   assert.equal(db.setDone(task.id, "Career", true), false);
   assert.ok(db.setDone(task.id, area, true));
   const updated = db.areaRows(area);
@@ -275,7 +275,7 @@ test("standalone items survive undo, move across areas, update and delete withou
   assert.equal(row.notes, updated.notes);
   assert.equal(row.deadline, updated.deadline);
   assert.equal(row.link,"https://example.org/light");
-  assert.equal(row.done, 0);
+  assert.equal(row.done, 1);
   assert.equal(row.type, "idea");
   const source = db.saveDump("Write a note");
   db.storeBatch([{id: source.id, items:[fields]}]);
@@ -559,4 +559,109 @@ test("verified backups, full restore and local JSON export", async () => {
   await assert.rejects(db.backupData());
   delete env.BACKUP_DIR;
   assert.equal(db.lastBackup(), second.date);
+});
+
+test("legacy completed tasks and goals survive upgrade without invented completion dates", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { mkdirSync } = await import("node:fs");
+  mkdirSync("data/mood-demo",{recursive:true});
+  const old = new DatabaseSync("data/mood-demo/cognitive-os.db");
+  old.exec(`CREATE TABLE items(id INTEGER PRIMARY KEY,user_id TEXT,dump_id INTEGER,text TEXT,
+    area TEXT,type TEXT,done INTEGER,usage_status TEXT,deadline TEXT,minutes INTEGER,first_step TEXT,smaller TEXT);
+    INSERT INTO items(user_id,text,area,type,done,usage_status) VALUES
+    ('local-user','A','Career','task',1,NULL),('local-user','B','Career','goal',1,NULL),
+    ('local-user','C','Career','tool',0,'stopped'),('local-user','D','Career','agent',0,'using')`);
+  old.close();
+  env.COGNITIVE_DEMO="1";
+  try {
+    const upgraded = await import("./lib/dumps.js?legacyStatus");
+    const rows = upgraded.exportData().items;
+    assert.deepEqual(rows.map(row => row.status),["done","done","archived","active"]);
+    assert.equal(rows[0].status_changed_at,null);
+    assert.ok(upgraded.changeStatus(rows[0].id,"Career","active"));
+    const again = await import("./lib/dumps.js?secondUpgrade");
+    assert.equal(again.exportData().items[0].status,"active");
+  } finally { delete env.COGNITIVE_DEMO; }
+});
+
+test("every type can finish, archive and restore, with explicit Wins and optional reflection", async () => {
+  const { types } = await import("./lib/labels.js");
+  const { archiveGroups } = await import("./lib/status.js");
+  const area = "Research";
+  const row = id => db.areaRows(area).find(r => r.id===id);
+  const wins = () => db.areaRows(area).filter(r => r.type==="win").length;
+  const calls = requests.length;
+  for (const type of types) {
+    const {id} = db.saveItem(null,{area,type,text:"Test "+type});
+    const before = wins();
+    assert.equal(row(id).status,"active");
+    assert.ok(db.changeStatus(id,area,"done",{confirmed:true}));
+    assert.equal(wins(),before);
+    assert.equal(row(id).status,"done");
+    assert.ok(Date.parse(row(id).status_changed_at));
+    assert.ok(db.changeStatus(id,area,"active"));
+    assert.ok(db.changeStatus(id,area,"archived"));
+    assert.equal(row(id).done,0);
+    assert.ok(db.changeStatus(id,area,"active"));
+    assert.equal(row(id).status,"active");
+  }
+  const {id} = db.saveItem(null,{area,type:"research",text:"Study"});
+  const before = wins();
+  assert.equal(db.changeStatus(id,area,"done",{reflection:"a\nb"}),false);
+  assert.ok(db.changeStatus(id,area,"done",{reflection:"Paper folds",win:true}));
+  assert.equal(db.changeStatus(id,area,"done",{win:true}),false);
+  assert.equal(wins(),before+1);
+  const groups = archiveGroups(db.areaRows(),area,"research","FOLDS");
+  assert.equal(groups[0][1][0].id,id);
+  const exported = db.exportData().items.find(r => r.id===id);
+  assert.equal(exported.status,"done");
+  assert.equal(exported.reflection,"Paper folds");
+  assert.equal(requests.length,calls);
+});
+
+test("usage changes, archived parents, progress and mixed-status search", async () => {
+  const {hierarchy,summary} = await import("./lib/overview.js");
+  const area = "Career";
+  const read = id => db.areaRows(area).find(r => r.id===id);
+  for (const type of ["agent","tool"]) {
+    const fields = {area,type,text:"Tester",usage_status:"using"};
+    const {id} = db.saveItem(null,fields);
+    db.saveItem(id,{...fields,usage_status:"stopped"});
+    assert.equal(read(id).status,"archived");
+    db.saveItem(id,fields);
+    assert.equal(read(id).status,"active");
+    db.changeStatus(id,area,"archived");
+    assert.equal(read(id).usage_status,"stopped");
+    db.changeStatus(id,area,"active");
+    assert.notEqual(read(id).usage_status,"stopped");
+  }
+  const {id} = db.saveItem(null,{area,type:"goal",text:"Boat"});
+  db.arrange(id,"add","Fold paper");
+  db.arrange(id,"add","Float boat");
+  const rows = () => db.areaRows(area).filter(r => r.id===id || r.parent_id===id);
+  const [a,b] = rows().filter(r => r.parent_id===id);
+  db.changeStatus(a.id,area,"done");
+  assert.equal(db.changeStatus(id,area,"archived"),false);
+  assert.ok(db.changeStatus(id,area,"archived",{cascade:false}));
+  const view = (status,q="") => hierarchy(rows(),"",status,"newest",[],q);
+  assert.equal(view("active")[0].id,b.id);
+  assert.equal(view("archived")[0].completed,1);
+  assert.equal(view("all",a.text)[0].status,"done");
+  assert.equal(summary(rows()).goals,0);
+  db.changeStatus(id,area,"active");
+  db.changeStatus(id,area,"archived",{cascade:true});
+  assert.equal(read(a.id).status,"done");
+  assert.equal(read(b.id).status,"archived");
+  assert.equal(view("archived")[0].completed,1);
+  db.changeStatus(b.id,area,"active");
+  assert.equal(read(id).status,"archived");
+});
+
+test("Archive groups months in Chicago, newest first, with undated history last", async () => {
+  const { archiveGroups } = await import("./lib/status.js");
+  const rows = [null,"2026-03-01T04:00:00Z","2026-03-02T12:00:00Z","2026-03-03T00:00:00Z"]
+    .map((status_changed_at,id) => ({id,text:"A",status:"done",status_changed_at}));
+  const groups = archiveGroups(rows,"","","");
+  assert.deepEqual(groups.map(([month]) => month),["March 2026","February 2026","Date unknown"]);
+  assert.deepEqual(groups[0][1].map(r => r.id),[3,2]);
 });

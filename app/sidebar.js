@@ -25,6 +25,7 @@ function Navigation({ close, count }) {
     <div className="kicker"><span>Areas</span></div>
     {directory.map(link)}
     <div className="kicker"><span>System</span></div>
+    {link({href:"/archive", icon:"archive", label:"Archive"})}
     {link({href:"/settings", icon:"settings", label:"Settings"})}
   </nav>;
 }

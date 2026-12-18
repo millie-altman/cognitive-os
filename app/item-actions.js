@@ -1,7 +1,13 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
-import { arrange, deleteItem, readyGoal, saveItem } from "../lib/dumps";
+import { changeStatus, arrange, deleteItem, readyGoal, saveItem } from "../lib/dumps";
+
+export async function mark(area, id, status, options) {
+  if (!changeStatus(id,area,status,options)) return false;
+  revalidatePath("/", "layout");
+  return { goal: status === "done" ? readyGoal(id) : null };
+}
 
 export async function submitItem(id, fields) {
   try {

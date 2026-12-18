@@ -40,7 +40,7 @@ export default function SortedDumps({ dumps, reopen }) {
         <ul>{dump.items.map(item => {
           const area = directory.find(entry => entry.key === item.area);
           return <li key={item.id}><Link href={area.href + "?item=" + item.id}>
-            {item.text} <small>· {area.label} ↗</small>
+            {item.text} <small>· {area.label} · {item.status} ↗</small>
           </Link></li>;
         })}</ul>
         <button disabled={busy !== null} onClick={() => send(dump.id)}>Send back to review</button>
