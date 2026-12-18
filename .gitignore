@@ -5,6 +5,14 @@
 # Your saved thoughts
 data/
 *.db
+*.db-*
+*.db.partial
+*.sqlite
+*.sqlite3
+*.sqlite*-*
+cognitive-os-????-??-??.json
+*.pem
+*.key
 
 # Dependencies and builds
 node_modules/

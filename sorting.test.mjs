@@ -821,3 +821,31 @@ test("A finish can become a win once and fresh start preserves data and reroll u
   assert.deepEqual(db.exportData(),data);
   assert.deepEqual(db.rewards(),["Tea","Walk"]);
 });
+
+test("SQLite restore preserves the full v2 planner alongside captures and steps", async () => {
+  const {copyFileSync,readdirSync} = await import("node:fs");
+  const {DatabaseSync} = await import("node:sqlite");
+  const before = env.BACKUP_DIR;
+  env.BACKUP_DIR = mkdtempSync(join(tmpdir(),"planner-backup-"));
+  try {
+    await db.backupData();
+    const snapshot = readdirSync(env.BACKUP_DIR).find(name => name.endsWith(".db"));
+    const target = join(mkdtempSync(join(tmpdir(),"planner-restore-")),"cognitive-os.db");
+    copyFileSync(join(env.BACKUP_DIR,snapshot),target);
+    const original = new DatabaseSync("data/cognitive-os.db",{readOnly:true});
+    const copy = new DatabaseSync(target,{readOnly:true});
+    try {
+      assert.equal(copy.prepare("PRAGMA quick_check").get().quick_check,"ok");
+      for (const table of ["dumps","items","moods","sort_usage","daily_plans","preferences","first_step_history"]) {
+        const sql = "SELECT * FROM " + table + " ORDER BY rowid";
+        assert.deepEqual(copy.prepare(sql).all(),original.prepare(sql).all(),table);
+      }
+    } finally {
+      original.close();
+      copy.close();
+    }
+  } finally {
+    if (before === undefined) delete env.BACKUP_DIR;
+    else env.BACKUP_DIR = before;
+  }
+});

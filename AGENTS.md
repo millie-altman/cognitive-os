@@ -26,9 +26,9 @@ Cognitive OS is a low-friction planning app: dump thoughts, AI sorts them, the a
 
 ## Stage A
 
-- Overview at /overview shows open tasks, active goals and the next deadline in each area, five recent wins and a quick capture box. Brain Dump stays at /. Saving never sorts.
+- Today opens at /. Brain Dump lives at /brain-dump. Overview shows Chicago-week wins, positive goal progress, area links and quick capture. Saving never sorts.
 - The sidebar collapses on desktop. On mobile, open the menu at the top. Set area names, icons and routes in lib/labels.js. Keep stored keys stable when changing display labels. Business displays as CyberGradChronicles.
-- Area tables at /areas/[slug] start with unfinished items, newest first. Filter by type, sort by deadline or date added, and use Show finished to reopen completed tasks or goals. Only tasks and goals have checkboxes. Progress shows completed children out of the total, even when finished rows are hidden.
+- Area tables at /areas/[slug] start with active items, newest first. All item types use active, done or archived. Keep done synchronized for compatibility. Preserve progress, links and history on restore.
 - Existing items use the original capture date when the date added is unknown. Relative day names use the capture day in America/Chicago. Unrecognized deadline phrases stay visible and sort after known dates, before blank deadlines.
 - Back up SQLite before schema changes. Keep backups in ignored data/. The existing items table gains origin, created_at, done, parent_id, sort_order, notes and link. Keep the existing deadline column. Never remove manual or unknown-origin items on Undo sort.
 - Pause after each stage for testing. Commit only after confirmation. No AI calls for these stages.
@@ -37,17 +37,17 @@ Cognitive OS is a low-friction planning app: dump thoughts, AI sorts them, the a
 
 - Use **+ Add** on Overview or an area page. Only the title is required. The area page selects its own area and the active type filter, with task for All. Overview defaults to Adulting and task.
 - Press Enter in the title to save or Shift+Enter for another line. Notes, a web link and a deadline are optional. Notes support multiple lines.
-- Select an item row to view, edit, move or delete it. Save changes after choosing another area. Deleting an item asks for confirmation and preserves the raw dump. Changing to a type without completion clears the done flag.
+- Select an item row to view, edit, move or delete it. Save changes after choosing another area. Deleting an item asks for confirmation and preserves the raw dump. Retain status when changing types.
 - Standalone items use the existing items table with origin manual and a null dump_id. No fake dumps or AI calls. Upgrade an existing Stage A database using Node 24 with SQLite 3.53 or newer (tested with Node 24.20.0). The migration makes dump_id optional in place. Back up first and keep prior links intact.
 
 ## Stage C
 
 - Open a saved goal and enter a new task or attach an existing standalone task from the same area. Open a task to add smaller steps or attach a standalone task without children. Steps are task records under another task. The server enforces a maximum of goal > task > step.
-- Expand or collapse a branch with the arrow beside the title. Show finished reveals completed rows. A goal counts its direct tasks. A task counts its own steps. The Overview task count excludes smaller steps.
+- Expand or collapse a branch with the arrow beside the title. Done and All reveal completed rows. A goal counts its direct tasks. A task counts its own steps.
 - In a parent panel, use the arrows to reorder siblings or Detach to make a child independent. These actions save immediately, separately from the item form. Detach related items before changing their area or type.
 - Completing the final small step completes its task. Finishing a goal requires confirmation, including when all its tasks are done. Decline to leave the goal open. Reopening a child reopens its parents.
 - When deleting a parent, Keep steps promotes its immediate children to standalone items with their own steps intact. Delete with steps deletes the whole branch. Cancel leaves everything in place. Undo sort preserves manual and legacy items, detaching them from any removed parents.
-- No AI calls are involved. Pick my day remains on hold.
+- Goal and step editing uses no AI.
 
 ## AI area
 
@@ -61,7 +61,11 @@ Cognitive OS is a low-friction planning app: dump thoughts, AI sorts them, the a
 
 ## Current v2 scope
 
-- Keep capture and ✨ Sort my brain together at /. Keep the charcoal background, soft gold accents, serif heading, sans-serif body and generous spacing. Use the responsive sidebar for Overview, Brain Dump and the seven areas. Pick my day is on hold.
+- Keep capture and ✨ Sort my brain together at /brain-dump. Keep the approved Today landscape, energy cards, compact timer and responsive sidebar. Respect reduced motion. Use warm, short language without streaks, scores, red badges or overdue labels.
+- Choose my day for me, energy changes, swaps, the daily reroll and search run locally. Use Chicago calendar days and persist picks in SQLite. Done for today leaves the task active. Keep the 2s hidden until the 1 counts and the 3s folded.
+- ✨ Make it smaller is Ollama-only. Send only the selected task title. Save the first step and preserve the old suggestion. Never send mood selections, mood history or energy to any provider. Demo mode disables both AI features.
+- Keep wins, rewards and return visits local. Fresh start clears today’s picks only. No AI for résumé bullets or celebrations.
+- Back up data/cognitive-os.db before any data change. Verify the snapshot and keep all dumps, moods, items and steps. Use isolated fake data for testing. Never use the personal database for a walkthrough.
 - Keep SQLite access server-side in `lib/dumps.js`. Use `data/cognitive-os.db` and fields `id`, `user_id`, `text`, `status`, `created_at`. Assign `local-user` on the server and scope every data query to that user. Preserve text exactly and start with `unsorted`.
 - Ask before deleting or resetting the database. Keep data/, .env files and node_modules/ ignored.
 - Bind the local app to 127.0.0.1. Use Node 24 with built-in SQLite.
@@ -94,7 +98,7 @@ Cognitive OS is a low-friction planning app: dump thoughts, AI sorts them, the a
 
 - Make small changes, and stick to what was asked.
 - Follow the existing stack and patterns. Ask before adding a dependency.
-- Build the "First version" in `docs/product-notes.md` before anything else.
+- The older roadmap in docs/product-notes.md is historical. Follow the current v2 scope here.
 - Test sorting and 1-2-3 logic whenever you change it.
 - Ask before deleting data or changing how it is stored.
 
