@@ -27,14 +27,14 @@ export default function SortedDumps({ dumps, reopen }) {
   }
 
   return <main className="archive">
-    <Link className="archive-link" href="/">← Brain Dump</Link>
+    <Link className="archive-link" href="/brain-dump">← Brain Dump</Link>
     <h1>Sorted dumps</h1>
     <input type="search" value={query} aria-label="Search sorted dumps"
       placeholder="Search original dumps and thoughts" onChange={event => setQuery(event.target.value)} />
     <div role="status">{error}</div>
     {!visible.length && <div className="empty"><p>{term ? "No matching dumps." : "Dumps you put away will appear here."}</p>
       {term ? <button onClick={() => setQuery("")}>Clear search</button> :
-        <Link className="action" href="/">Add a thought</Link>}
+        <Link className="action" href="/brain-dump">Add a thought</Link>}
     </div>}
     {visible.map(dump => <details id={"dump-"+dump.id} key={dump.id}>
       <summary><span>{dump.text}</span><time dateTime={dump.created_at}>{addedDate(dump.created_at)}</time></summary>

@@ -691,3 +691,88 @@ test("Calendar draft uses only title and the one-day date range", async () => {
   });
   assert.equal(calendarDraft({...row,deadline:"later"}),null);
 });
+
+test("Today chooses deadline, star, age, balanced areas and short extras", async () => {
+  const { candidates,pickDay,presentation } = await import("./lib/planner.js");
+  const day = "2026-12-17";
+  const rows = [30,40,20,11,6,8,60,55].map((minutes,id) => ({
+    id:id+1, type:"task",status:"active",area:["Career","Business"][id] || "Research",
+    minutes, added:day, captured:day+"T18:00:00Z", text:"Fold paper", first_step:"Find paper",smaller:"Fold one corner"
+  }));
+  rows[2].starred = 1;
+  rows[6].deadline = "2026-12-20";
+  rows[7].deadline = "tomorrow";
+  const pool = candidates(rows);
+  const picks = pickDay(pool,day,"medium");
+  assert.deepEqual(picks.map(p=>p.id),[8,1,2,5,6,4]);
+  assert.deepEqual(picks.map(p=>p.tier),[1,2,2,3,3,3]);
+  assert.equal(presentation(rows[7],"high",1).title,"Fold one corner");
+  assert.equal(presentation(rows[7],"low",1).title,"Find paper");
+  assert.deepEqual(pickDay(pool,day,"low"),[{id:8,tier:1}]);
+  assert.equal(pickDay(pool.slice(0,6),day,"high")[0].id,3);
+  assert.equal(pickDay(pool.slice(0,2),day,"high")[0].id,1);
+  const future = {...rows[0],scheduled_for:"2026-12-20"};
+  assert.equal(candidates([future],day).length,0);
+  assert.equal(candidates([future],"2026-12-20").length,1);
+  rows[0].parent_id = 8;
+  rows[1].status = "archived";
+  rows[2].type = "idea";
+  assert.deepEqual(pickDay(candidates(rows),day,"low"),[{id:1,tier:1}]);
+});
+
+test("SQLite keeps daily picks, one reroll, swaps, skip choice and daily credit", async () => {
+  const {localDay} = await import("./lib/planner.js");
+  const day = localDay();
+  const before = requests.length;
+  const view = () => db.todayView();
+  const act = (action,id,value) => db.changeDay(day,view().version,action,id,value);
+  for (let i=0;i<8;i++) db.saveItem(null,{type:"task",area:"Career",text:"Boat "+i,
+    minutes:"45",starred:"on",first_step:"Find a sheet",deadline:day});
+  const moods = db.moodHistory().length;
+  assert.equal(db.changeDay(day,0,"pick",null,"medium",["calm"]),null);
+  assert.equal(db.moodHistory().length,moods+1);
+  const first = view();
+  assert.deepEqual(view(),first);
+  assert.equal(first.picks.length,6);
+  assert.equal(act("reroll"),null);
+  assert.notEqual(first.picks[0].id,view().picks[0].id);
+  assert.ok(act("reroll"));
+  assert.ok(db.changeDay(day,0,"swap",first.picks[0].id));
+  for (let i=0;i<8 && !view().prompts.length;i++) {
+    assert.equal(act("swap",view().picks[0].id),null);
+  }
+  assert.equal(view().prompts.length,1);
+  const prompt = view().prompts[0];
+  assert.equal(act("shrink",prompt.id,"Pick a color"),null);
+  assert.equal(view().prompts.length,0);
+  const [one,two] = view().picks;
+  assert.equal(act("smaller",one.id,"Pick up the paper"),null);
+  assert.equal(view().picks[0].row.first_step,"Pick up the paper");
+  assert.equal(act("today",one.id),null);
+  assert.equal(view().picks[0].counted,true);
+  assert.equal(db.areaRows().find(row=>row.id===one.id).status,"active");
+  assert.equal(act("done",two.id),null);
+  assert.equal(db.areaRows().find(row=>row.id===two.id).status,"done");
+  assert.deepEqual(db.todayView("2099-01-01").picks,[]);
+  assert.equal(requests.length,before);
+});
+
+test("Make it smaller contacts only Ollama once, including on failure", async () => {
+  const {tinyStep} = await import("./lib/ai.js");
+  const original = global.fetch;
+  const calls = [];
+  Object.assign(env,{AI_PROVIDER:"openai",AI_MODEL:"fake",OLLAMA_BASE_URL:"http://localhost:11434/v1"});
+  try {
+    global.fetch = async (url,options) => {
+      calls.push([String(url),JSON.parse(options.body)]);
+      if (calls.length>1) throw Error("offline");
+      return Response.json({done:true,message:{content:JSON.stringify({step:"Find a sheet"})}});
+    };
+    assert.deepEqual(await tinyStep("Fold a boat"),{step:"Find a sheet"});
+    assert.equal(calls.length,1);
+    assert.equal(calls[0][0],"http://localhost:11434/api/chat");
+    assert.deepEqual(calls[0][1].messages[1],{role:"user",content:"Fold a boat"});
+    assert.ok((await tinyStep("Fold a boat")).error);
+    assert.equal(calls.length,2);
+  } finally { global.fetch = original; }
+});

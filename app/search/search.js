@@ -17,7 +17,7 @@ export default function Search({rows, dumps}) {
       {query.trim() ? <><p>No matches yet. Try a shorter phrase.</p>
         <button onClick={() => setQuery("")}>Clear search</button></> :
         <><p>Find a thought, even one you’ve finished.</p>
-          <Link className="action" href="/">Brain Dump</Link></>}
+          <Link className="action" href="/brain-dump">Brain Dump</Link></>}
     </div>}
     {!!results.items.length && <><h2>Items and steps</h2>
       <ItemTable label="Items and steps" visible={results.items} /></>}
@@ -26,7 +26,7 @@ export default function Search({rows, dumps}) {
         <summary><span>{dump.text}</span><small>{dump.status.replace("_"," ")} · {addedDate(dump.created_at)}</small></summary>
         <div className="original"><p>{dump.text}</p>
           <Link className="archive-link" href={dump.status === "accepted" ? "/sorted-dumps#dump-"+dump.id :
-            dump.status === "needs_review" ? "/?review="+dump.id : "/#dump-"+dump.id}>Open original ↗</Link>
+            dump.status === "needs_review" ? "/brain-dump?review="+dump.id : "/brain-dump#dump-"+dump.id}>Open original ↗</Link>
         </div>
       </details>)}
     </section>}

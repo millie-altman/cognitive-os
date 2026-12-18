@@ -9,7 +9,7 @@ import Icon from "./icon-set";
 function Navigation({ close, count }) {
   const pathname = usePathname();
   function link({ href, icon, label }) {
-    const badge = href === "/" && count > 0;
+    const badge = href === "/brain-dump" && count > 0;
     const title = badge ? `${label}, ${count} to review` : label;
     return <Link key={href} href={href} onClick={close} title={title} aria-label={title}
       aria-current={pathname === href ? "page" : undefined}>
@@ -19,8 +19,8 @@ function Navigation({ close, count }) {
   }
   return <nav aria-label="Main navigation">
     <div className="brand"><Icon name="compass" /><span>Cognitive OS</span></div>
-    {link({href:"/today", icon:"calendar", label:"Today"})}
-    {link({href:"/", icon:"dump", label:"Brain Dump"})}
+    {link({href:"/", icon:"calendar", label:"Today"})}
+    {link({href:"/brain-dump", icon:"dump", label:"Brain Dump"})}
     {link({href:"/overview", icon:"overview", label:"Overview"})}
     <div className="kicker"><span>Areas</span></div>
     {directory.map(link)}

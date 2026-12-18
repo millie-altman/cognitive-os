@@ -8,8 +8,8 @@ export const metadata = { title: "Sorted dumps · Cognitive OS" };
 async function reopen(id) {
   "use server";
   if (!sendBack(id)) return false;
-  revalidatePath("/", "layout");
-  redirect("/?review=" + id);
+  revalidatePath("/brain-dump", "layout");
+  redirect("/brain-dump?review=" + id);
 }
 
 export default function ArchivePage() {

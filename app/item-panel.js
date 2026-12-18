@@ -164,11 +164,13 @@ export default function ItemPanel({ item, area, filter, act, statusBusy, onClose
         </label>
         {item?.link && /^https?:\/\//i.test(item.link) &&
           <a href={item.link} target="_blank" rel="noopener noreferrer">Open saved link ↗</a>}
-        {type === "task" && item && <div className="task-info">
-          {item.minutes && <p>{item.minutes} min</p>}
-          {item.first_step && <p>Start with {item.first_step}</p>}
-          {item.smaller && <p>Smaller version — {item.smaller}</p>}
-        </div>}
+        <div hidden={type !== "task"}>
+          <label><input className="star" type="checkbox" name="starred" defaultChecked={!!item?.starred} /> Star for Today</label>
+          {item?.scheduled_for && <small>Scheduled for Today on {item.scheduled_for}</small>}
+          <label>Minutes<input type="number" name="minutes" min="1" defaultValue={item?.minutes || ""} /></label>
+          <label>Tiny first step<input name="first_step" defaultValue={item?.first_step || ""} /></label>
+          <label>Smaller version<input name="smaller" defaultValue={item?.smaller || ""} /></label>
+        </div>
         <div role="status">{error}</div>
         <footer>
           <button type="submit">{busy ? "Working…" : item ? "Save changes" : "Add item"}</button>
