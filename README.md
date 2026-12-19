@@ -1,5 +1,7 @@
 # Cognitive OS
 
+> 📖 **Write-up on Cyber Grad Chronicles:** [Cognitive OS Engineering Journal](https://cybergradchronicles.com/research/cognitive-os-engineering-journal)
+
 **Dump everything. Sort it when you’re ready. Do one thing.**
 
 Cognitive OS v2 is a single-user planner that runs on your computer. It uses Next.js, React and Node’s built-in SQLite. Today is the home page. Capturing, reviewing, planning, timers, search, mood tracking, wins and backups all work without AI.
